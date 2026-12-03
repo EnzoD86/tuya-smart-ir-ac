@@ -6,7 +6,7 @@ import base64
 import hashlib
 import json
 import ssl
-from typing import Callable, Awaitable, Set, Tuple, Optional
+from typing import Callable, Awaitable, Set, Optional
 from Crypto.Cipher import AES
 
 from .openlogging import get_module_logger
@@ -41,9 +41,6 @@ class TuyaOpenPulsar:
         self._session = session
         self._owns_session = session is None
 
-        # Track the live connection state of the WebSocket
-        self._is_connected = False
-
         # SSL context passed from HA, or synchronous fallback (safe outside the event loop)
         self._ssl_context = ssl_context or ssl.create_default_context()
         
@@ -60,10 +57,6 @@ class TuyaOpenPulsar:
             f"{self._access_id}/out/{self._topic}/"
             f"{self._access_id}-sub{WEB_SOCKET_QUERY_PARAMS}"
         )
-
-    def is_connected(self) -> bool:
-        """Return True if the Pulsar WebSocket client is currently connected."""
-        return self._is_connected
 
     async def _get_session(self) -> aiohttp.ClientSession:
         """Lazy instantiation of the aiohttp session."""
@@ -132,10 +125,6 @@ class TuyaOpenPulsar:
                             break
                             
                         if async_msg.type == aiohttp.WSMsgType.TEXT:
-                            if not self._is_connected:
-                                self._is_connected = True
-                                logger.info("Tuya Pulsar data stream successfully verified and active.")
-                                
                             await self._process_message(ws, async_msg.data)
                             
                         elif async_msg.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.ERROR):
@@ -145,9 +134,6 @@ class TuyaOpenPulsar:
                 logger.debug("WebSocket network error: %s", e)
             except Exception as e:
                 logger.exception("Unexpected error in Pulsar loop: %s", e)
-            finally:
-                # Connection lost or loop interrupted
-                self._is_connected = False                
                 
             if self._stop_event.is_set():
                 break
