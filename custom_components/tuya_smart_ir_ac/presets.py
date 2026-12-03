@@ -42,7 +42,7 @@ class GlobalPresetManager:
                 temperature = config.get("temp")
                 fan_mode = config.get("fan")
                 parsed_modes[hvac_mode] = GlobalClimatePresetData(
-                    temperature=float(temperature),
+                    temperature=int(temperature),
                     fan_mode=fan_mode,
                 )
 
@@ -115,7 +115,7 @@ class GlobalPresetManager:
         self,
         hvac_mode: HVACMode,
         current_hvac_mode: HVACMode,
-        temperature: float,
+        temperature: int,
         fan_mode: str,
     ) -> str:
         """Return the preset matching the climate's current state."""
@@ -130,7 +130,7 @@ class GlobalPresetManager:
     def _find_matching_preset(
         self,
         hvac_mode: HVACMode,
-        temperature: float,
+        temperature: int,
         fan_mode: str,
     ) -> str | None:
         """Find the first preset matching the climate's current settings."""
@@ -154,13 +154,13 @@ class HvacModePresetManager:
 
     def get_temperature(
         self, climate_id: str, hvac_mode: HVACMode
-    ) -> float | None:
+    ) -> int | None:
         """Return the configured temperature for a climate and HVAC mode."""
         preset_data = self._presets.get(climate_id)
         return preset_data.temperatures.get(hvac_mode) if preset_data else None
 
     def set_temperature(
-        self, climate_id: str, hvac_mode: HVACMode, value: float
+        self, climate_id: str, hvac_mode: HVACMode, value: int
     ) -> None:
         """Store the configured temperature for a climate and HVAC mode."""
         if hvac_mode not in (HVACMode.AUTO, HVACMode.COOL, HVACMode.HEAT):

@@ -86,7 +86,7 @@ class TuyaClimateCoordinator(DataUpdateCoordinator[dict[str, TuyaClimateData]]):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key=translation_key)
 
     async def async_send_temperature_command(
-        self, infrared_id: str, climate_id: str, temperature: float
+        self, infrared_id: str, climate_id: str, temperature: int
     ) -> None:
         """Send raw temperature command and handle validation errors."""
         _LOGGER.debug("[%s] Sending IR command to set temperature to %s°C", climate_id, temperature)
@@ -120,7 +120,7 @@ class TuyaClimateCoordinator(DataUpdateCoordinator[dict[str, TuyaClimateData]]):
         infrared_id: str,
         climate_id: str,
         hvac_mode: HVACMode,
-        temperature: float,
+        temperature: int,
         fan_mode: str,
     ) -> None:
         """Send multi-command IR packet and handle validation errors."""
@@ -137,7 +137,7 @@ class TuyaClimateCoordinator(DataUpdateCoordinator[dict[str, TuyaClimateData]]):
         climate_id: str,
         power: bool | None = None,
         hvac_mode: HVACMode | None = None,
-        temperature: float | None = None,
+        temperature: int | None = None,
         fan_mode: str | None = None,
     ) -> None:
         """Optimistically update local state cache after an IR command execution."""

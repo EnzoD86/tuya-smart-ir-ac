@@ -63,7 +63,6 @@ CONF_TEMPERATURE_SENSOR = "temperature_sensor"
 CONF_HUMIDITY_SENSOR = "humidity_sensor"
 CONF_TEMP_MIN = "min_temp"
 CONF_TEMP_MAX = "max_temp"
-CONF_TEMP_STEP = "temp_step"
 CONF_HVAC_MODES = "hvac_modes"
 CONF_FAN_MODES = "fan_modes"
 CONF_PRESET_MODES = "preset_modes"
@@ -94,10 +93,12 @@ POWER_ON_ONLY_OFF = "only_off"
 PRESET_TEMP_HVAC_MODE = "temp_hvac_mode"
 PRESET_FAN_HVAC_MODE = "fan_hvac_mode"
 
+# Climate entity constraints
+TEMPERATURE_STEP = 1
+
 # Integration Defaults
 DEFAULT_MIN_TEMP = 16
 DEFAULT_MAX_TEMP = 30
-DEFAULT_PRECISION = 1.0
 DEFAULT_HVAC_POWER_ON = POWER_ON_NEVER
 DEFAULT_TEMP_POWER_ON = POWER_ON_NEVER
 DEFAULT_FAN_POWER_ON = POWER_ON_NEVER
@@ -110,29 +111,29 @@ DEFAULT_OFFLINE_THRESHOLD_HOURS = 12
 # Climate default fallbacks
 DEFAULT_POWER = False
 DEFAULT_HVAC_MODE = HVACMode.OFF
-DEFAULT_TEMPERATURE = 25.0
+DEFAULT_TEMPERATURE = 25
 DEFAULT_FAN_MODE = FAN_AUTO
 
 DEFAULT_GLOBAL_PRESETS = {
     PRESET_HOME: {
-        HVACMode.COOL: {"temp": 26.0, "fan": FAN_AUTO},
-        HVACMode.HEAT: {"temp": 21.0, "fan": FAN_AUTO}
+        HVACMode.COOL: {"temp": 26, "fan": FAN_AUTO},
+        HVACMode.HEAT: {"temp": 21, "fan": FAN_AUTO}
     },
     PRESET_SLEEP: {
-        HVACMode.COOL: {"temp": 27.0, "fan": FAN_LOW},
-        HVACMode.HEAT: {"temp": 20.0, "fan": FAN_LOW}
+        HVACMode.COOL: {"temp": 27, "fan": FAN_LOW},
+        HVACMode.HEAT: {"temp": 20, "fan": FAN_LOW}
     },
     PRESET_ECO: {
-        HVACMode.COOL: {"temp": 27.0, "fan": FAN_MEDIUM},
-        HVACMode.HEAT: {"temp": 20.0, "fan": FAN_MEDIUM}
+        HVACMode.COOL: {"temp": 27, "fan": FAN_MEDIUM},
+        HVACMode.HEAT: {"temp": 20, "fan": FAN_MEDIUM}
     },
     PRESET_COMFORT: {
-        HVACMode.COOL: {"temp": 25.0, "fan": FAN_MEDIUM},
-        HVACMode.HEAT: {"temp": 22.0, "fan": FAN_MEDIUM}
+        HVACMode.COOL: {"temp": 25, "fan": FAN_MEDIUM},
+        HVACMode.HEAT: {"temp": 22, "fan": FAN_MEDIUM}
     },
     PRESET_AWAY: {
-        HVACMode.COOL: {"temp": 28.0, "fan": FAN_LOW},
-        HVACMode.HEAT: {"temp": 19.0, "fan": FAN_LOW}
+        HVACMode.COOL: {"temp": 28, "fan": FAN_LOW},
+        HVACMode.HEAT: {"temp": 19, "fan": FAN_LOW}
     }
 }
 

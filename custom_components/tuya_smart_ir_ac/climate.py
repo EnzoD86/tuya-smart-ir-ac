@@ -6,7 +6,7 @@ from homeassistant.components.climate.const import ClimateEntityFeature,HVACMode
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_TYPE_CLIMATES
+from .const import DEVICE_TYPE_CLIMATES, TEMPERATURE_STEP
 from .entity import TuyaClimateEntity
 from .models import HubConfigEntry, RuntimeData
 
@@ -48,9 +48,9 @@ class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
         self._attr_has_entity_name = True
         self._attr_native_temperature_unit = self._temperature_unit
         self._attr_icon = "mdi:air-conditioner"
+        self._attr_target_temperature_step = TEMPERATURE_STEP
         self._attr_min_temp = self._config.min_temperature
         self._attr_max_temp = self._config.max_temperature
-        self._attr_target_temperature_step = self._config.temperature_step
         self._attr_hvac_modes = self._config.hvac_modes
         self._attr_fan_modes = self._config.fan_modes
         self._attr_preset_modes = self._config.preset_modes

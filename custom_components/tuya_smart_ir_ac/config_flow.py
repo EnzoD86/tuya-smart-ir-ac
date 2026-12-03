@@ -60,7 +60,6 @@ from .const import (
     CONF_TEMP_MAX,
     CONF_TEMP_MIN,
     CONF_TEMP_POWER_ON,
-    CONF_TEMP_STEP,
     CONF_TEMP_UNIT,
     CONF_TUYA_COUNTRY,
     DEFAULT_FAN_MODE,
@@ -73,7 +72,6 @@ from .const import (
     DEFAULT_HVAC_POWER_ON,
     DEFAULT_MAX_TEMP,
     DEFAULT_MIN_TEMP,
-    DEFAULT_PRECISION,
     DEFAULT_TEMPERATURE,
     DEFAULT_TEMP_POWER_ON,
     DEVICE_TYPE_CLIMATES,
@@ -859,11 +857,6 @@ def climate_data() -> dict[vol.Marker, Any]:
                 max=DEFAULT_MAX_TEMP,
                 step=1,
                 mode=NumberSelectorMode.BOX,
-            )
-        ),
-        vol.Required(CONF_TEMP_STEP, default=DEFAULT_PRECISION): NumberSelector(
-            NumberSelectorConfig(
-                min=0.1, max=1, step=0.1, mode=NumberSelectorMode.BOX
             )
         ),
         vol.Required(CONF_HVAC_MODES, default=[m for m in SUPPORTED_HVAC_MODES if m != HVACMode.OFF]): SelectSelector(

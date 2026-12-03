@@ -27,7 +27,6 @@ from .const import (
     CONF_TEMP_MAX,
     CONF_TEMP_MIN,
     CONF_TEMP_POWER_ON,
-    CONF_TEMP_STEP,
     CONF_TEMP_UNIT,
     CONF_TEMPERATURE_SENSOR,
     DEFAULT_DRY_MIN_FAN,
@@ -37,7 +36,6 @@ from .const import (
     DEFAULT_HVAC_POWER_ON,
     DEFAULT_MAX_TEMP,
     DEFAULT_MIN_TEMP,
-    DEFAULT_PRECISION,
     DEFAULT_TEMP_POWER_ON,
     DEFAULT_POWER,
     DEFAULT_HVAC_MODE,
@@ -57,7 +55,8 @@ from .helpers import (
     hass_fan_mode,
     hass_hvac_mode,
     hass_temp_unit,
-    hass_temperature,
+    hass_climate_temperature,
+    hass_sensor_temperature,
     get_val,
     normalize_tuya_payload,
     extract_max_timestamp,
@@ -88,7 +87,7 @@ class RuntimeData:
 class GlobalClimatePresetData:
     """Typed settings for one HVAC mode within a global preset."""
 
-    temperature: float
+    temperature: int
     fan_mode: str
 
 
@@ -97,7 +96,7 @@ class GlobalPresetSelectionData:
     """Resolved global preset settings for the applicable HVAC mode."""
 
     hvac_mode: HVACMode
-    temperature: float
+    temperature: int
     fan_mode: str
 
 
@@ -105,7 +104,7 @@ class GlobalPresetSelectionData:
 class HvacModePresetData:
     """Default temperature and fan settings for HVAC mode changes."""
 
-    temperatures: dict[HVACMode, float] = field(default_factory=dict)
+    temperatures: dict[HVACMode, int] = field(default_factory=dict)
     fan_mode: str | None = None
 
 
@@ -125,13 +124,12 @@ class TuyaAPIResult:
         return ""
 
 
-
 @dataclass(frozen=True)
 class TuyaClimateData:
     """Domain model representing the operational state of an Infrared Air Conditioner."""
     power: bool = DEFAULT_POWER
     hvac_mode: HVACMode = DEFAULT_HVAC_MODE
-    temperature: float = DEFAULT_TEMPERATURE
+    temperature: int = DEFAULT_TEMPERATURE
     fan_mode: str = DEFAULT_FAN_MODE
 
     @property
@@ -144,7 +142,7 @@ class TuyaClimateData:
         """Parse raw single device operational state from Tuya Cloud into domain model."""
         raw_power = data.get("power")
         raw_hvac_mode = hass_hvac_mode(data.get("mode"))
-        raw_temperature = hass_temperature(data.get("temp"))
+        raw_temperature = hass_climate_temperature(data.get("temp"))
         raw_fan_mode = hass_fan_mode(data.get("wind"))
 
         return cls(
@@ -163,7 +161,7 @@ class TuyaClimateData:
             if dev_id:
                 raw_power = data.get("powerOpen")
                 raw_hvac_mode = hass_hvac_mode(data.get("mode"))
-                raw_temperature = hass_temperature(data.get("temp"))
+                raw_temperature = hass_climate_temperature(data.get("temp"))
                 raw_fan_mode = hass_fan_mode(data.get("fan"))
 
                 devices[dev_id] = cls(
@@ -181,7 +179,7 @@ class TuyaClimateData:
 
         raw_power = updates.get("power")
         raw_hvac_mode = hass_hvac_mode(updates.get("mode"))
-        raw_temperature = hass_temperature(updates.get("temp"))
+        raw_temperature = hass_climate_temperature(updates.get("temp"))
         raw_fan_mode = hass_fan_mode(updates.get("wind"))
 
         return replace(
@@ -198,7 +196,7 @@ class TuyaClimateData:
         current_instance: TuyaClimateData,
         power: bool | None = None,
         hvac_mode: HVACMode | None = None,
-        temperature: float | None = None,
+        temperature: int | None = None,
         fan_mode: str | None = None,
     ) -> TuyaClimateData:
         """Return a new immutable instance with optimistic updates applied."""
@@ -267,7 +265,7 @@ class TuyaSensorData:
         prop_map = normalize_tuya_payload(properties, mapping=cls.get_flat_map())
 
         raw_temp_unit_convert = hass_temp_unit(prop_map.get("temp_unit_convert"))
-        raw_temp_current = hass_temperature(prop_map.get("temp_current"), convert=True)
+        raw_temp_current = hass_sensor_temperature(prop_map.get("temp_current"))
         raw_humidity_value = prop_map.get("humidity_value")
         raw_battery_state = hass_battery_state(prop_map.get("battery_state"))
 
@@ -284,7 +282,7 @@ class TuyaSensorData:
         """Update existing sensor state from raw Pulsar status updates (real-time = now)."""
         updates = normalize_tuya_payload(status_list, mapping=cls.get_flat_map())
 
-        raw_temp_current = hass_temperature(updates.get("temp_current"), convert=True)
+        raw_temp_current = hass_sensor_temperature(updates.get("temp_current"))
         raw_humidity_value = updates.get("humidity_value")
         raw_battery_state = hass_battery_state(updates.get("battery_state"))
 
@@ -336,9 +334,8 @@ class TuyaClimateConfig:
     name: str | None
     temperature_sensor: str | None
     humidity_sensor: str | None
-    min_temperature: float
-    max_temperature: float
-    temperature_step: float
+    min_temperature: int
+    max_temperature: int
     hvac_modes: list[HVACMode]
     fan_modes: list[str]
     preset_modes: list[str]
@@ -363,9 +360,8 @@ class TuyaClimateConfig:
             name=config_data.get(CONF_NAME),
             temperature_sensor=config_data.get(CONF_TEMPERATURE_SENSOR),
             humidity_sensor=config_data.get(CONF_HUMIDITY_SENSOR),
-            min_temperature=config_data.get(CONF_TEMP_MIN, DEFAULT_MIN_TEMP),
-            max_temperature=config_data.get(CONF_TEMP_MAX, DEFAULT_MAX_TEMP),
-            temperature_step=config_data.get(CONF_TEMP_STEP, DEFAULT_PRECISION),
+            min_temperature=int(config_data.get(CONF_TEMP_MIN, DEFAULT_MIN_TEMP)),
+            max_temperature=int(config_data.get(CONF_TEMP_MAX, DEFAULT_MAX_TEMP)),
             hvac_modes=config_data.get(CONF_HVAC_MODES, SUPPORTED_HVAC_MODES),
             fan_modes=config_data.get(CONF_FAN_MODES, SUPPORTED_FAN_MODES),
             preset_modes=config_data.get(CONF_PRESET_MODES, []),

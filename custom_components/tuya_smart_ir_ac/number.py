@@ -15,11 +15,12 @@ from .const import (
     SUPPORTED_TEMP_HVAC_MODES,
     PRESET_TEMP_HVAC_MODE,
     ENTITY_TEMPERATURE_SETPOINT,
+    TEMPERATURE_STEP,
     TRANSLATION_KEY_HVAC_MODE
 )
 from .helpers import (
     valid_number_data,
-    clamp_to_boundaries
+    clamp_to_boundaries,
 )
 from .entity import TuyaClimateEntity
 from .models import (
@@ -76,9 +77,9 @@ class TuyaPresetTemperatureNumber(RestoreNumber, TuyaClimateEntity):
         self._attr_entity_category = EntityCategory.CONFIG
         self._attr_device_class = NumberDeviceClass.TEMPERATURE
         self._attr_mode = NumberMode.SLIDER
+        self._attr_native_step = TEMPERATURE_STEP
         self._attr_native_min_value = self._config.min_temperature
         self._attr_native_max_value = self._config.max_temperature
-        self._attr_native_step = self._config.temperature_step
         self._attr_native_unit_of_measurement = self._temperature_unit
 
     async def async_added_to_hass(self) -> None:
@@ -86,16 +87,15 @@ class TuyaPresetTemperatureNumber(RestoreNumber, TuyaClimateEntity):
         last_number = await self.async_get_last_number_data()
         
         if valid_number_data(last_number):
-            restored_value = last_number.native_value
             self._attr_native_value = clamp_to_boundaries(
-                restored_value,
+                round(last_number.native_value),
                 self._config.min_temperature,
                 self._config.max_temperature,
             )
         else:
-            calculated_fallback = (
-                self._config.min_temperature + self._config.max_temperature
-            ) / 2
+            calculated_fallback = round(
+                (self._config.min_temperature + self._config.max_temperature) / 2
+            )
             self._attr_native_value = clamp_to_boundaries(
                 calculated_fallback,
                 self._config.min_temperature,
@@ -110,6 +110,7 @@ class TuyaPresetTemperatureNumber(RestoreNumber, TuyaClimateEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Set new local preset temperature and commit the state change to RuntimeData."""
+        value = round(value)
         self._attr_native_value = value
         self._runtime_data.hvac_mode_preset_manager.set_temperature(
             self._config.climate_id, self._temp_hvac_mode, value
@@ -128,9 +129,9 @@ class TuyaTemperatureSetPointNumber(NumberEntity, TuyaClimateEntity, Coordinator
         self._attr_has_entity_name = True
         self._attr_device_class = NumberDeviceClass.TEMPERATURE
         self._attr_mode = NumberMode.BOX
+        self._attr_native_step = TEMPERATURE_STEP
         self._attr_native_min_value = self._config.min_temperature
         self._attr_native_max_value = self._config.max_temperature
-        self._attr_native_step = self._config.temperature_step
         self._attr_native_unit_of_measurement = self._temperature_unit
 
     @property

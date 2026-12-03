@@ -17,7 +17,7 @@ from .const import (
     DEFAULT_ENABLE_PULSAR,
     DEVICE_TYPE_CLIMATES,
     DEVICE_TYPE_SENSORS,
-    DEVICE_TYPE_GENERICS
+    DEVICE_TYPE_GENERICS,
 )
 from .coordinator import TuyaClimateCoordinator, TuyaSensorCoordinator
 from .manager import TuyaIRManager
@@ -64,6 +64,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
 
     if not all(key in entry.options for key in [DEVICE_TYPE_CLIMATES, DEVICE_TYPE_GENERICS, DEVICE_TYPE_SENSORS]):
         await _async_migrate_old_entries(hass, entry)
+
+    await _async_migrate_temperature_step_options(hass, entry)
 
     connector = TuyaConnector(hass, entry)
     await connector.async_setup_connections()
@@ -161,6 +163,38 @@ async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool
 
     return unload_ok
 
+
+async def _async_migrate_temperature_step_options(
+    hass: HomeAssistant, entry: HubConfigEntry
+) -> None:
+    """Remove obsolete per-climate temperature step values from saved options."""
+    climates = entry.options.get(DEVICE_TYPE_CLIMATES, [])
+    migrated_climates = []
+    removed_step = False
+
+    for climate in climates:
+        migrated_climate = dict(climate)
+        if "temp_step" in migrated_climate:
+            migrated_climate.pop("temp_step")
+            removed_step = True
+        migrated_climates.append(migrated_climate)
+
+    if not removed_step:
+        return
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            DEVICE_TYPE_CLIMATES: migrated_climates,
+        },
+    )
+    _LOGGER.info(
+        "[%s] Removed obsolete temperature step settings from climate options",
+        entry.title,
+    )
+
+
 async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEntry) -> None:
     """Migrate legacy independent device config entries into centralized Hub options dictionary."""
     _LOGGER.info("Checking for legacy devices to migrate under the centralized Hub architecture...")
@@ -195,7 +229,6 @@ async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEn
                 "humidity_sensor": old_entry.data.get("humidity_sensor"),
                 "min_temp": old_entry.data.get("min_temp"),
                 "max_temp": old_entry.data.get("max_temp"),
-                "temp_step": old_entry.data.get("temp_step"),
                 "hvac_modes": old_entry.data.get("hvac_modes"),
                 "fan_modes": old_entry.data.get("fan_modes"),
                 "temp_hvac_mode": old_entry.data.get("temp_hvac_mode"),

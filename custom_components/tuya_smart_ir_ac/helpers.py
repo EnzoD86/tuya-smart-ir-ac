@@ -8,7 +8,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import State
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .const import(
+from .const import (
     BATTERY_LEVELS,
     TUYA_FAN_MODES,
     TUYA_HVAC_MODES,
@@ -34,10 +34,9 @@ def convert_to_float(value: Any) -> float | None:
         return None
 
 
-def tuya_temp(temp: Any) -> str | None:
-    """Safely convert temperature to Tuya string protocol format."""
-    float_val = convert_to_float(temp)
-    return str(float_val) if float_val is not None else None
+def tuya_temp(temp: int | float) -> str:
+    """Serialize an integer temperature for the Tuya string protocol."""
+    return str(round(temp))
 
 
 def tuya_mode(hvac_mode: str) -> str | None:
@@ -71,12 +70,22 @@ def hass_battery_state(battery: str) -> int | None:
     return BATTERY_LEVELS.get(battery)
 
 
-def hass_temperature(temperature: Any, convert: bool = False) -> float | None:
-    """Process incoming temperature data with optional Tuya decimal conversion safety."""
+def hass_climate_temperature(temperature: Any) -> int | None:
+    """Parse an incoming climate setpoint as the nearest whole degree."""
+    float_val = convert_to_float(temperature)
+    if float_val is None or not math.isfinite(float_val):
+        return None
+
+    return round(float_val)
+
+
+def hass_sensor_temperature(temperature: Any) -> float | None:
+    """Convert a sensor temperature received in tenths of a degree."""
     float_val = convert_to_float(temperature)
     if float_val is None:
         return None
-    return float_val if not convert else int(float_val) / 10.0
+
+    return float_val / 10.0
 
 
 def hass_temp_unit(temp_unit: str) -> str | None:
