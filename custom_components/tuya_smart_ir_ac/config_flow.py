@@ -1,3 +1,4 @@
+import copy
 import logging
 from collections.abc import Mapping
 from typing import Any
@@ -458,7 +459,9 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
     ) -> FlowResult:
         """Global preset setup and save."""
         
-        preset_data = dict(self.config_entry.options.get(CONF_GLOBAL_PRESETS, {}))
+        preset_data = copy.deepcopy(
+            self.config_entry.options.get(CONF_GLOBAL_PRESETS, {})
+        )
 
         if user_input is not None and "temp" in user_input:
             preset = user_input["preset"]
