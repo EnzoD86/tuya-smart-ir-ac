@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Gestão de Presets Globais",
+    "description": "Edite todos os presets de arrefecimento e aquecimento. As alterações aplicam-se aos aparelhos de ar condicionado ligados ao hub selecionado.",
+    "loading": "A carregar…",
+    "hub": "Hub",
+    "preset": "Preset",
+    "cool": "Arrefecimento",
+    "heat": "Aquecimento",
+    "temperature": "Temperatura",
+    "fan": "Ventoinha",
+    "save": "Guardar",
+    "saving": "A guardar…",
+    "reset": "Restaurar predefinições",
+    "resetNotice": "Valores predefinidos carregados para este hub. Selecione Guardar para os aplicar.",
+    "back": "Voltar",
+    "saved": "Presets globais guardados.",
+    "loadError": "Não foi possível carregar os presets globais.",
+    "entryNotFound": "O hub selecionado não foi encontrado. Volte a abrir o editor de presets no menu Configurar desse hub.",
+    "noHubs": "Não está configurado nenhum hub Tuya Smart IR AC.",
+    "invalid": "Verifique se cada temperatura está entre 16 e 30.",
+    "presets": {
+      "home": "Casa",
+      "sleep": "Repouso",
+      "eco": "Eco",
+      "comfort": "Conforto",
+      "away": "Ausente"
+    },
+    "fans": {
+      "auto": "Automático",
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta"
+    }
+  }
+}

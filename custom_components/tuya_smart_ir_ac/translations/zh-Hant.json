@@ -34,6 +34,11 @@
       }
     }
   },
+  "config_panel": {
+    "global_presets": {
+      "title": "全域預設管理"
+    }
+  },
   "selector": {
     "countries": {
       "options": {
@@ -150,21 +155,8 @@
       },
       "presets_management": {
         "title": "全域預設管理",
-        "description": "選擇要設定的預設與模式。",
-        "data": {
-          "preset": "預設",
-          "hvac_mode": "模式"
-        }
-      },
-      "preset_configure": {
-        "title": "預設設定",
-        "description": "設定此預設的溫度與風速模式。",
-        "data": {
-          "preset": "已選擇的預設",
-          "hvac_mode": "已選擇的模式",
-          "temp": "目標溫度",
-          "fan": "風速"
-        }
+        "description": "請開啟[全域預設管理]({url})以編輯預設值。",
+        "submit": "返回選單"
       },
       "climate_management": {
         "title": "冷氣管理",

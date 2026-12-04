@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Globale Presets verwalten",
+    "description": "Bearbeite alle Presets für Kühlung und Heizung. Änderungen gelten für Klimageräte, die mit dem ausgewählten Hub verbunden sind.",
+    "loading": "Wird geladen…",
+    "hub": "Hub",
+    "preset": "Preset",
+    "cool": "Kühlen",
+    "heat": "Heizen",
+    "temperature": "Temperatur",
+    "fan": "Lüfter",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "reset": "Auf Standardwerte zurücksetzen",
+    "resetNotice": "Standardwerte für diesen Hub geladen. Klicke auf Speichern, um sie anzuwenden.",
+    "back": "Zurück",
+    "saved": "Globale Presets gespeichert.",
+    "loadError": "Globale Presets konnten nicht geladen werden.",
+    "entryNotFound": "Der ausgewählte Hub wurde nicht gefunden. Öffne den Preset-Editor erneut über das Konfigurationsmenü dieses Hubs.",
+    "noHubs": "Keine Tuya Smart IR AC-Hubs sind konfiguriert.",
+    "invalid": "Prüfe, ob jede Temperatur zwischen 16 und 30 liegt.",
+    "presets": {
+      "home": "Zuhause",
+      "sleep": "Schlafen",
+      "eco": "Eco",
+      "comfort": "Komfort",
+      "away": "Abwesend"
+    },
+    "fans": {
+      "auto": "Automatisch",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch"
+    }
+  }
+}

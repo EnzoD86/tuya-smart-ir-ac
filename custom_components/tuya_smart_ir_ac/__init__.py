@@ -1,9 +1,14 @@
 import logging
+from pathlib import Path
+
 import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
+from homeassistant.components import frontend
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 from homeassistant.components import persistent_notification
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     DOMAIN,
@@ -13,6 +18,8 @@ from .const import (
     CONF_ENABLE_PULSAR,
     CONF_TUYA_COUNTRY,
     UPDATE_INTERVAL,
+    GLOBAL_PRESETS_PANEL_URL,
+    SUPPORTED_WEB_LOCALES,
     TUYA_API_ENDPOINTS,
     DEFAULT_ENABLE_PULSAR,
     DEVICE_TYPE_CLIMATES,
@@ -24,6 +31,7 @@ from .manager import TuyaIRManager
 from .models import HubConfigEntry, RuntimeData
 from .connector import TuyaConnector
 from .presets import GlobalPresetManager, HvacModePresetManager
+from .presets_editor import async_register_websocket_handlers
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -39,6 +47,8 @@ CONFIG_SCHEMA = vol.Schema({
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the Tuya Smart IR Hub component from YAML configuration."""
+    await _async_setup_web_panel(hass)
+
     if DOMAIN not in config:
         return True
 
@@ -301,3 +311,50 @@ async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEn
             ),
             notification_id="tuya_smart_ir_migration_warning",
         )
+
+
+async def _async_setup_web_panel(hass: HomeAssistant) -> None:
+    """Register the global presets web panel and its supporting resources."""
+    panel_language = hass.config.language.split("-", maxsplit=1)[0].lower()
+    translations = await async_get_translations(
+        hass, panel_language, "config_panel", {DOMAIN}
+    )
+    panel_title = translations[
+        f"component.{DOMAIN}.config_panel.global_presets.title"
+    ]
+
+    async_register_websocket_handlers(hass)
+    web_root = Path(__file__).parent / "www"
+    static_paths = [
+        StaticPathConfig(
+            url_path=f"/{DOMAIN}/panel.js",
+            path=str(web_root / "panel.js"),
+            cache_headers=False,
+        )
+    ]
+    for locale in SUPPORTED_WEB_LOCALES:
+        static_paths.append(
+            StaticPathConfig(
+                url_path=f"/{DOMAIN}/translations/{locale}.json",
+                path=str(web_root / "translations" / f"{locale}.json"),
+                cache_headers=False,
+            )
+        )
+    await hass.http.async_register_static_paths(static_paths)
+    frontend.async_register_built_in_panel(
+        hass,
+        component_name="custom",
+        sidebar_title=panel_title,
+        sidebar_icon="mdi:home-thermometer",
+        sidebar_default_visible=False,
+        frontend_url_path=GLOBAL_PRESETS_PANEL_URL,
+        config={
+            "_panel_custom": {
+                "name": GLOBAL_PRESETS_PANEL_URL,
+                "module_url": f"/{DOMAIN}/panel.js",
+                "embed_iframe": False,
+                "trust_external": False,
+            }
+        },
+        require_admin=True,
+    )

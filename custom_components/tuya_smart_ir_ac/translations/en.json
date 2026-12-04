@@ -34,6 +34,11 @@
       }
     }
   },
+  "config_panel": {
+    "global_presets": {
+      "title": "Global Preset Management"
+    }
+  },
   "selector": {
     "countries": {
       "options": {
@@ -135,7 +140,7 @@
         "title": "Tuya Smart IR Configuration",
         "menu_options": {
           "device_management": "Device Management",
-          "presets_management": "Global Presets Management",
+          "presets_management": "Global Preset Management",
           "hub_settings": "Hub Settings"
         }
       },
@@ -149,22 +154,9 @@
         }
       },
       "presets_management": {
-        "title": "Global Presets Management",
-        "description": "Select a preset and a mode to configure.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Mode"
-        }
-      },
-      "preset_configure": {
-        "title": "Preset Configuration",
-        "description": "Configure temperature and fan mode for this preset.",
-        "data": {
-          "preset": "Selected Preset",
-          "hvac_mode": "Selected Mode",
-          "temp": "Target Temperature",
-          "fan": "Fan Speed"
-        }
+        "title": "Global Preset Management",
+        "description": "Open [Global Preset Management]({url}) to edit the presets.",
+        "submit": "Back to menu"
       },
       "climate_management": {
         "title": "Air Conditioner Management",

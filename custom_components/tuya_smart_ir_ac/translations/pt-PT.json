@@ -34,6 +34,11 @@
       }
     }
   },
+  "config_panel": {
+    "global_presets": {
+      "title": "Gestão de Presets Globais"
+    }
+  },
   "selector": {
     "countries": {
       "options": {
@@ -135,7 +140,7 @@
         "title": "Configuração do Tuya Smart IR",
         "menu_options": {
           "device_management": "Gestão de Dispositivos",
-          "presets_management": "Global Presets Management",
+          "presets_management": "Gestão de Presets Globais",
           "hub_settings": "Configurações do Hub"
         }
       },
@@ -149,22 +154,9 @@
         }
       },
       "presets_management": {
-        "title": "Global Presets Management",
-        "description": "Select a preset and a mode to configure.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Mode"
-        }
-      },
-      "preset_configure": {
-        "title": "Preset Configuration",
-        "description": "Configure temperature and fan mode for this preset.",
-        "data": {
-          "preset": "Selected Preset",
-          "hvac_mode": "Selected Mode",
-          "temp": "Target Temperature",
-          "fan": "Fan Speed"
-        }
+        "title": "Gestão de Presets Globais",
+        "description": "Abra [Gestão de Presets Globais]({url}) para editar os presets.",
+        "submit": "Voltar ao menu"
       },
       "climate_management": {
         "title": "Gestão de Ar Condicionado",

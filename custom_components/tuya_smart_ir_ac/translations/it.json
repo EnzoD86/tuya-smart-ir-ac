@@ -34,6 +34,11 @@
       }
     }
   },
+  "config_panel": {
+    "global_presets": {
+      "title": "Gestione Preset Globali"
+    }
+  },
   "selector": {
     "countries": {
       "options": {
@@ -150,21 +155,8 @@
       },
       "presets_management": {
         "title": "Gestione Preset Globali",
-        "description": "Seleziona un preset e una modalità da configurare.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Modalità"
-        }
-      },
-      "preset_configure": {
-        "title": "Configurazione Preset",
-        "description": "Configura la temperatura e la ventilazione per questo preset.",
-        "data": {
-          "preset": "Preset Selezionato",
-          "hvac_mode": "Modalità Selezionata",
-          "temp": "Temperatura Target",
-          "fan": "Velocità Ventola"
-        }
+        "description": "Apri [Gestione Preset Globali]({url}) per modificare i preset.",
+        "submit": "Torna al menu"
       },
       "climate_management": {
         "title": "Gestione Climatizzatori",

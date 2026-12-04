@@ -34,6 +34,11 @@
       }
     }
   },
+  "config_panel": {
+    "global_presets": {
+      "title": "Genel Ön Ayar Yönetimi"
+    }
+  },
   "selector": {
     "countries": {
       "options": {
@@ -135,7 +140,7 @@
         "title": "Tuya Smart IR Yapılandırması",
         "menu_options": {
           "device_management": "Cihaz Yönetimi",
-          "presets_management": "Global Presets Management",
+          "presets_management": "Genel Ön Ayar Yönetimi",
           "hub_settings": "Hub Ayarları"
         }
       },
@@ -149,22 +154,9 @@
         }
       },
       "presets_management": {
-        "title": "Global Presets Management",
-        "description": "Select a preset and a mode to configure.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Mode"
-        }
-      },
-      "preset_configure": {
-        "title": "Preset Configuration",
-        "description": "Configure temperature and fan mode for this preset.",
-        "data": {
-          "preset": "Selected Preset",
-          "hvac_mode": "Selected Mode",
-          "temp": "Target Temperature",
-          "fan": "Fan Speed"
-        }
+        "title": "Genel Ön Ayar Yönetimi",
+        "description": "Ön ayarları düzenlemek için [Genel Ön Ayar Yönetimi]({url}) sayfasını açın.",
+        "submit": "Menüye dön"
       },
       "climate_management": {
         "title": "Klima Yönetimi",

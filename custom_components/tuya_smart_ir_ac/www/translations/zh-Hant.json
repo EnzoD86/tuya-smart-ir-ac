@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "全域預設管理",
+    "description": "編輯冷氣與暖氣的所有預設值。變更會套用至連線到所選 Hub 的冷氣。",
+    "loading": "載入中…",
+    "hub": "Hub",
+    "preset": "預設",
+    "cool": "冷氣",
+    "heat": "暖氣",
+    "temperature": "溫度",
+    "fan": "風速",
+    "save": "儲存",
+    "saving": "儲存中…",
+    "reset": "還原預設值",
+    "resetNotice": "已載入此 Hub 的預設值。按一下儲存以套用。",
+    "back": "返回",
+    "saved": "已儲存全域預設值。",
+    "loadError": "無法載入全域預設值。",
+    "entryNotFound": "找不到所選 Hub。請從該 Hub 的設定選單重新開啟預設編輯器。",
+    "noHubs": "未設定任何 Tuya Smart IR AC Hub。",
+    "invalid": "請確認每個溫度都介於 16 到 30 之間。",
+    "presets": {
+      "home": "在家",
+      "sleep": "睡眠",
+      "eco": "節能",
+      "comfort": "舒適",
+      "away": "離家"
+    },
+    "fans": {
+      "auto": "自動",
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    }
+  }
+}

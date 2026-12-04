@@ -22,6 +22,20 @@ CLIMATE_MODEL = "IR Air Conditioning"
 GENERIC_MODEL = "IR Remote Control"
 SENSOR_MODEL = "T & H Sensor"
 
+# Web UI
+GLOBAL_PRESETS_PANEL_URL = "tuya-smart-ir-ac-presets"
+SUPPORTED_WEB_LOCALES = (
+    "de-DE",
+    "en",
+    "fr-FR",
+    "it",
+    "nl-NL",
+    "pt-BR",
+    "pt-PT",
+    "tr",
+    "zh-Hant",
+)
+
 # Platforms supported by this integration
 PLATFORMS = [
     Platform.NUMBER,

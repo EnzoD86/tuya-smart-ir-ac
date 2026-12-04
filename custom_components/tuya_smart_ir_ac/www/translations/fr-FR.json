@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Gestion des préréglages globaux",
+    "description": "Modifiez tous les préréglages pour le refroidissement et le chauffage. Les modifications s'appliquent aux climatiseurs connectés au hub sélectionné.",
+    "loading": "Chargement…",
+    "hub": "Hub",
+    "preset": "Préréglage",
+    "cool": "Refroidissement",
+    "heat": "Chauffage",
+    "temperature": "Température",
+    "fan": "Ventilateur",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "reset": "Rétablir les valeurs par défaut",
+    "resetNotice": "Valeurs par défaut chargées pour ce hub. Cliquez sur Enregistrer pour les appliquer.",
+    "back": "Retour",
+    "saved": "Préréglages globaux enregistrés.",
+    "loadError": "Impossible de charger les préréglages globaux.",
+    "entryNotFound": "Hub sélectionné introuvable. Rouvrez l'éditeur depuis le menu Configurer de ce hub.",
+    "noHubs": "Aucun hub Tuya Smart IR AC n'est configuré.",
+    "invalid": "Vérifiez que chaque température est comprise entre 16 et 30.",
+    "presets": {
+      "home": "Domicile",
+      "sleep": "Sommeil",
+      "eco": "Éco",
+      "comfort": "Confort",
+      "away": "Absent"
+    },
+    "fans": {
+      "auto": "Auto",
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute"
+    }
+  }
+}
