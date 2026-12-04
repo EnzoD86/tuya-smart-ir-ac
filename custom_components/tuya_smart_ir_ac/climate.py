@@ -155,7 +155,11 @@ class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set preset mode for the climate."""
-        await self._command_handler.async_handle_set_preset_mode(
-            preset_mode, self._last_valid_preset_hvac_mode
-        )
+        preset_selection = self.get_global_preset_selection(preset_mode)
+        if preset_selection is not None:
+            await self._command_handler.async_handle_set_preset_mode(
+                preset_selection.hvac_mode,
+                preset_selection.temperature,
+                preset_selection.fan_mode,
+            )
         self.async_write_ha_state()

@@ -15,6 +15,7 @@ from .const import (
     SENSOR_MODEL,
 )
 from .models import (
+    GlobalPresetSelectionData,
     RuntimeData,
     TuyaClimateData,
     TuyaSensorData,
@@ -72,20 +73,41 @@ class TuyaClimateEntity:
         """Return the global presets available for this climate's current state."""
         climate_data = self._get_climate_data()
         return self._runtime_data.global_preset_manager.get_available_presets(
-            self._config.preset_modes,
-            climate_data.hvac_mode,
-            climate_data.current_hvac_mode,
-            self._last_valid_preset_hvac_mode,
+            preset_names=self._config.preset_modes,
+            hvac_mode=climate_data.hvac_mode,
+            current_hvac_mode=climate_data.current_hvac_mode,
+            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
         )
 
     def get_preset_mode(self) -> str:
         """Return the global preset matching this climate's current state."""
         climate_data = self._get_climate_data()
         return self._runtime_data.global_preset_manager.get_current_preset(
-            climate_data.hvac_mode,
-            climate_data.current_hvac_mode,
-            climate_data.temperature,
-            climate_data.fan_mode,
+            preset_names=self._config.preset_modes,
+            hvac_mode=climate_data.hvac_mode,
+            current_hvac_mode=climate_data.current_hvac_mode,
+            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
+            temperature=climate_data.temperature,
+            fan_mode=climate_data.fan_mode,
+            min_temperature=self._config.min_temperature,
+            max_temperature=self._config.max_temperature,
+            fan_modes=self._config.fan_modes,
+        )
+
+    def get_global_preset_selection(
+        self, preset_name: str
+    ) -> GlobalPresetSelectionData | None:
+        """Resolve a global preset for this climate's current state and limits."""
+        climate_data = self._get_climate_data()
+        return self._runtime_data.global_preset_manager.get_preset_selection(
+            preset_name=preset_name,
+            hvac_mode=climate_data.hvac_mode,
+            current_hvac_mode=climate_data.current_hvac_mode,
+            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
+            min_temperature=self._config.min_temperature,
+            max_temperature=self._config.max_temperature,
+            fan_modes=self._config.fan_modes,
+            current_fan_mode=climate_data.fan_mode,
         )
 
     def async_track_sensor_states(self, sensors: Iterable[str] = ()) -> None:

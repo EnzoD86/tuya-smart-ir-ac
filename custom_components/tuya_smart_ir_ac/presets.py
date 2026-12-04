@@ -17,6 +17,7 @@ from .models import (
     HvacModePresetData,
 )
 
+
 class GlobalPresetManager:
     """Merge, parse, and query shared global climate presets."""
 
@@ -57,8 +58,12 @@ class GlobalPresetManager:
         hvac_mode: HVACMode,
         current_hvac_mode: HVACMode,
         last_valid_hvac_mode: HVACMode | None,
+        current_fan_mode: str,
+        min_temperature: int,
+        max_temperature: int,
+        fan_modes: list[str],
     ) -> GlobalPresetSelectionData | None:
-        """Return the preset settings and HVAC mode applicable to the current state."""
+        """Return global preset settings adapted to the target climate."""
         if preset_name == PRESET_NONE:
             return None
 
@@ -69,10 +74,17 @@ class GlobalPresetManager:
         if preset_settings is None:
             return None
 
+        fan_mode = (
+            preset_settings.fan_mode
+            if preset_settings.fan_mode in fan_modes
+            else current_fan_mode
+        )
         return GlobalPresetSelectionData(
             hvac_mode=preset_hvac_mode,
-            temperature=preset_settings.temperature,
-            fan_mode=preset_settings.fan_mode,
+            temperature=self._clamp_temperature(
+                preset_settings.temperature, min_temperature, max_temperature
+            ),
+            fan_mode=fan_mode,
         )
 
     def get_available_presets(
@@ -94,6 +106,42 @@ class GlobalPresetManager:
         ]
         return [PRESET_NONE, *available_presets]
 
+    def get_current_preset(
+        self,
+        preset_names: list[str],
+        hvac_mode: HVACMode,
+        current_hvac_mode: HVACMode,
+        last_valid_hvac_mode: HVACMode | None,
+        temperature: int,
+        fan_mode: str,
+        min_temperature: int,
+        max_temperature: int,
+        fan_modes: list[str],
+    ) -> str:
+        """Return the preset matching the climate's effective settings."""
+        if current_hvac_mode is HVACMode.OFF:
+            return PRESET_NONE
+
+        for preset_name in preset_names:
+            selection = self.get_preset_selection(
+                preset_name=preset_name,
+                hvac_mode=hvac_mode,
+                current_hvac_mode=current_hvac_mode,
+                last_valid_hvac_mode=last_valid_hvac_mode,
+                min_temperature=min_temperature,
+                max_temperature=max_temperature,
+                fan_modes=fan_modes,
+                current_fan_mode=fan_mode,
+            )
+            if (
+                selection is not None
+                and selection.temperature == temperature
+                and selection.fan_mode == fan_mode
+            ):
+                return preset_name
+
+        return PRESET_NONE
+
     @staticmethod
     def _get_preset_hvac_mode(
         hvac_mode: HVACMode,
@@ -111,38 +159,12 @@ class GlobalPresetManager:
         """Return the settings for a preset and HVAC mode, if configured."""
         return self._presets.get(preset_name, {}).get(hvac_mode)
 
-    def get_current_preset(
-        self,
-        hvac_mode: HVACMode,
-        current_hvac_mode: HVACMode,
-        temperature: int,
-        fan_mode: str,
-    ) -> str:
-        """Return the preset matching the climate's current state."""
-        if current_hvac_mode is HVACMode.OFF:
-            return PRESET_NONE
-
-        return (
-            self._find_matching_preset(hvac_mode, temperature, fan_mode)
-            or PRESET_NONE
-        )
-
-    def _find_matching_preset(
-        self,
-        hvac_mode: HVACMode,
-        temperature: int,
-        fan_mode: str,
-    ) -> str | None:
-        """Find the first preset matching the climate's current settings."""
-        for preset_name, mode_configs in self._presets.items():
-            settings = mode_configs.get(hvac_mode)
-            if (
-                settings is not None
-                and settings.temperature == temperature
-                and settings.fan_mode == fan_mode
-            ):
-                return preset_name
-        return None
+    @staticmethod
+    def _clamp_temperature(
+        temperature: int, min_temperature: int, max_temperature: int
+    ) -> int:
+        """Return a preset temperature within the climate's configured range."""
+        return max(min_temperature, min(temperature, max_temperature))
 
 
 class HvacModePresetManager:
