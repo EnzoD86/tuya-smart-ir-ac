@@ -137,17 +137,11 @@ class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
         """Set hvac mode for the climate."""
         await self._command_handler.async_handle_set_hvac_mode(hvac_mode)
         
-    async def async_set_temperature(self, **kwargs) -> None:
+    async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set target temperature for the climate."""
-        temperature = kwargs.get("temperature", None)
-        hvac_mode = kwargs.get("hvac_mode", None)
-        
-        if temperature is not None:
-            await self._command_handler.async_handle_set_temperature(
-                temperature, hvac_mode
-            )
-        elif hvac_mode is not None:
-            await self._command_handler.async_handle_set_hvac_mode(hvac_mode)
+        await self._command_handler.async_handle_set_temperature(
+            kwargs["temperature"], kwargs.get("hvac_mode")
+        )
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set fan mode for the climate."""

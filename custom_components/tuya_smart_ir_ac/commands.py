@@ -56,8 +56,16 @@ class ClimateCommandHandler:
         climate_data = self._runtime_data.climate_coordinator.get_climate_data(
             self._config.climate_id
         )
-        temperature = self._get_hvac_temperature(hvac_mode, climate_data.temperature)
-        fan_mode = self._get_hvac_fan_mode(hvac_mode, climate_data.fan_mode)
+        temperature = self._get_hvac_temperature(
+            hvac_mode,
+            climate_data.current_hvac_mode,
+            climate_data.temperature,
+        )
+        fan_mode = self._get_hvac_fan_mode(
+            hvac_mode,
+            climate_data.current_hvac_mode,
+            climate_data.fan_mode,
+        )
         force_power_on = self._compatibility_policy.should_force_hvac_power_on(
             climate_data.current_hvac_mode
         )
@@ -80,7 +88,11 @@ class ClimateCommandHandler:
         )
         target_temperature = round(temperature)
         target_hvac_mode = hvac_mode if hvac_mode is not None else climate_data.hvac_mode
-        fan_mode = self._get_hvac_fan_mode(target_hvac_mode, climate_data.fan_mode)
+        fan_mode = self._get_hvac_fan_mode(
+            target_hvac_mode,
+            climate_data.current_hvac_mode,
+            climate_data.fan_mode,
+        )
         # Temperature changes may have a different power-on compatibility rule.
         force_power_on = self._compatibility_policy.should_force_temperature_power_on(
             climate_data.current_hvac_mode
@@ -207,17 +219,25 @@ class ClimateCommandHandler:
         )
 
     def _get_hvac_temperature(
-        self, hvac_mode: HVACMode, current_temperature: int
+        self,
+        target_hvac_mode: HVACMode,
+        current_hvac_mode: HVACMode,
+        current_temperature: int,
     ) -> int:
         """Choose the target temperature for an HVAC mode."""
+        if target_hvac_mode == current_hvac_mode:
+            return current_temperature
+
         # Compatibility may override the temperature for the target HVAC mode.
-        override_temperature = self._compatibility_policy.override_temperature(hvac_mode)
+        override_temperature = self._compatibility_policy.override_temperature(
+            target_hvac_mode
+        )
         if override_temperature is not None:
             return override_temperature
 
         if self._config.temperature_hvac_preset_enabled:
             preset_temperature = self._runtime_data.hvac_mode_preset_manager.get_temperature(
-                self._config.climate_id, hvac_mode
+                self._config.climate_id, target_hvac_mode
             )
             if preset_temperature is not None:
                 return preset_temperature
@@ -225,11 +245,19 @@ class ClimateCommandHandler:
         return max(current_temperature, self._config.min_temperature)
 
     def _get_hvac_fan_mode(
-        self, hvac_mode: HVACMode, current_fan_mode: str
+        self,
+        target_hvac_mode: HVACMode,
+        current_hvac_mode: HVACMode,
+        current_fan_mode: str,
     ) -> str:
         """Choose the fan mode for an HVAC mode."""
+        if target_hvac_mode == current_hvac_mode:
+            return current_fan_mode
+
         # Compatibility may override the fan mode for the target HVAC mode.
-        override_fan_mode = self._compatibility_policy.override_fan_mode(hvac_mode)
+        override_fan_mode = self._compatibility_policy.override_fan_mode(
+            target_hvac_mode
+        )
         if override_fan_mode is not None:
             return override_fan_mode
 
