@@ -3,7 +3,7 @@
    "name": "Tuya Smart IR AC",
    "codeowners": ["@EnzoD86"],
    "config_flow": true,
-   "dependencies": ["frontend", "websocket_api"],
+   "dependencies": ["frontend", "http", "websocket_api"],
    "documentation": "https://github.com/EnzoD86/tuya-smart-ir-ac",
    "integration_type": "hub",
    "iot_class": "cloud_polling",
