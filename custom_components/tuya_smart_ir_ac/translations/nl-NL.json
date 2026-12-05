@@ -31,6 +31,17 @@
           "medium": "Middel",
           "high": "Hoog"
         }
+      },
+      "preset_mode": {
+        "name": "Voorinstelling",
+        "state": {
+          "none": "Geen",
+          "home": "Thuis",
+          "sleep": "Slapen",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "away": "Afwezig"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "Vochtigheidssensor",
         "hvac_mode": "HVAC-regeling",
         "fan_mode": "Ventilatorregeling",
+        "preset_mode": "Voorinstellingsregeling",
         "temp_setpoint": "Temperatuurregeling"
       }
     },

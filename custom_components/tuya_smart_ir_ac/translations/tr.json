@@ -31,6 +31,17 @@
           "medium": "Orta",
           "high": "Yüksek"
         }
+      },
+      "preset_mode": {
+        "name": "Ön ayar",
+        "state": {
+          "none": "Yok",
+          "home": "Ev",
+          "sleep": "Uyku",
+          "eco": "Eko",
+          "comfort": "Konfor",
+          "away": "Dışarıda"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "Nem sensörü",
         "hvac_mode": "HVAC kontrolü",
         "fan_mode": "Fan kontrolü",
+        "preset_mode": "Ön ayar kontrolü",
         "temp_setpoint": "Sıcaklık kontrolü"
       }
     },

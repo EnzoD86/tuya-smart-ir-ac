@@ -31,6 +31,17 @@
           "medium": "Medio",
           "high": "Alto"
         }
+      },
+      "preset_mode": {
+        "name": "Preset",
+        "state": {
+          "none": "Nessuno",
+          "home": "In casa",
+          "sleep": "Sonno",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "away": "Fuori casa"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "Sensore umidità",
         "hvac_mode": "Controllo modalità HVAC",
         "fan_mode": "Controllo ventilazione",
+        "preset_mode": "Controllo preset",
         "temp_setpoint": "Controllo temperatura"
       }
     },

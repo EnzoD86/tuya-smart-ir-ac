@@ -119,22 +119,34 @@ class ClimateCommandHandler:
 
     async def async_handle_set_preset_mode(
         self,
-        hvac_mode: HVACMode,
-        temperature: int,
-        fan_mode: str,
+        preset_name: str,
+        last_valid_hvac_mode: HVACMode | None,
     ) -> None:
-        """Send the resolved global preset settings to the climate."""
+        """Resolve and apply a configured global climate preset."""
         climate_data = self._runtime_data.climate_coordinator.get_climate_data(
             self._config.climate_id
         )
+        preset_selection = self._runtime_data.global_preset_manager.get_preset_selection(
+            preset_name=preset_name,
+            hvac_mode=climate_data.hvac_mode,
+            current_hvac_mode=climate_data.current_hvac_mode,
+            last_valid_hvac_mode=last_valid_hvac_mode,
+            current_fan_mode=climate_data.fan_mode,
+            min_temperature=self._config.min_temperature,
+            max_temperature=self._config.max_temperature,
+            fan_modes=self._config.fan_modes,
+        )
+        if preset_selection is None:
+            return
+
         # Presets use the HVAC power-on compatibility rule.
         force_power_on = self._compatibility_policy.should_force_hvac_power_on(
             climate_data.current_hvac_mode
         )
         await self._async_dispatch_command(
-            hvac_mode,
-            temperature,
-            fan_mode,
+            preset_selection.hvac_mode,
+            preset_selection.temperature,
+            preset_selection.fan_mode,
             force_power_on,
         )
 

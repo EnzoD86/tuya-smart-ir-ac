@@ -15,7 +15,6 @@ from .const import (
     SENSOR_MODEL,
 )
 from .models import (
-    GlobalPresetSelectionData,
     RuntimeData,
     TuyaClimateData,
     TuyaSensorData,
@@ -92,22 +91,6 @@ class TuyaClimateEntity:
             min_temperature=self._config.min_temperature,
             max_temperature=self._config.max_temperature,
             fan_modes=self._config.fan_modes,
-        )
-
-    def get_global_preset_selection(
-        self, preset_name: str
-    ) -> GlobalPresetSelectionData | None:
-        """Resolve a global preset for this climate's current state and limits."""
-        climate_data = self._get_climate_data()
-        return self._runtime_data.global_preset_manager.get_preset_selection(
-            preset_name=preset_name,
-            hvac_mode=climate_data.hvac_mode,
-            current_hvac_mode=climate_data.current_hvac_mode,
-            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
-            min_temperature=self._config.min_temperature,
-            max_temperature=self._config.max_temperature,
-            fan_modes=self._config.fan_modes,
-            current_fan_mode=climate_data.fan_mode,
         )
 
     def async_track_sensor_states(self, sensors: Iterable[str] = ()) -> None:

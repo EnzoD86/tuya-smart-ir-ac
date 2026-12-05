@@ -2,6 +2,7 @@ import logging
 from typing import Any
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.components.climate.const import PRESET_NONE
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.restore_state import RestoreEntity
@@ -12,8 +13,10 @@ from .const import (
     DEVICE_TYPE_CLIMATES,
     CONF_HVAC_PRESETS,
     CONF_OPTIONAL_ENTITIES,
+    CONF_PRESET_MODES,
     ENTITY_HVAC_MODE,
     ENTITY_FAN_MODE,
+    ENTITY_PRESET_MODE,
     PRESET_FAN_HVAC_MODE,
     TRANSLATION_KEY_HVAC_MODE,
     TRANSLATION_KEY_FAN_MODE,
@@ -49,6 +52,14 @@ async def async_setup_entry(
 
             if ENTITY_FAN_MODE in optional_entities:   
                 entity = TuyaFanModeSelect(data, runtime_data)
+                active_entities.append(entity)
+
+            configured_presets = data.get(CONF_PRESET_MODES, [])
+            if (
+                ENTITY_PRESET_MODE in optional_entities
+                and any(preset != PRESET_NONE for preset in configured_presets)
+            ):
+                entity = TuyaPresetSelect(data, runtime_data)
                 active_entities.append(entity)
 
     if active_entities:
@@ -140,3 +151,36 @@ class TuyaFanModeSelect(SelectEntity, TuyaClimateEntity, CoordinatorEntity):
     async def async_select_option(self, option: str) -> None:
         """Forward the selected option to the central execution logic."""
         await self._command_handler.async_handle_set_fan_mode(option)
+
+
+class TuyaPresetSelect(SelectEntity, TuyaClimateEntity, CoordinatorEntity):
+    """Representation of a select entity linked to the climate presets."""
+
+    def __init__(self, config_data: dict[str, Any], runtime_data: RuntimeData) -> None:
+        """Initialize the preset select entity."""
+        TuyaClimateEntity.__init__(
+            self, config_data, runtime_data, ENTITY_PRESET_MODE
+        )
+        CoordinatorEntity.__init__(self, runtime_data.climate_coordinator)
+
+        self._attr_has_entity_name = True
+        self._attr_translation_key = ENTITY_PRESET_MODE
+        self._attr_icon = "mdi:home-thermometer"
+
+    @property
+    def options(self) -> list[str]:
+        """Return the presets available for the climate's current state."""
+        return self.get_preset_modes()
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the preset matching the climate's current settings."""
+        return self.get_preset_mode()
+
+    async def async_select_option(self, option: str) -> None:
+        """Apply the selected preset through the climate command handler."""
+        await self._command_handler.async_handle_set_preset_mode(
+            option,
+            self._last_valid_preset_hvac_mode,
+        )
+        self.async_write_ha_state()

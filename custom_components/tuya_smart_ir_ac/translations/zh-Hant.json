@@ -31,6 +31,17 @@
           "medium": "中",
           "high": "高"
         }
+      },
+      "preset_mode": {
+        "name": "預設模式",
+        "state": {
+          "none": "無",
+          "home": "居家",
+          "sleep": "睡眠",
+          "eco": "節能",
+          "comfort": "舒適",
+          "away": "外出"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "濕度感應器",
         "hvac_mode": "空調模式",
         "fan_mode": "風速控制",
+        "preset_mode": "預設模式控制",
         "temp_setpoint": "溫度控制"
       }
     },

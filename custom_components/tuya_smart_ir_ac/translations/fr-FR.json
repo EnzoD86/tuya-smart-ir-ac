@@ -31,6 +31,17 @@
           "medium": "Moyenne",
           "high": "Haute"
         }
+      },
+      "preset_mode": {
+        "name": "Préréglage",
+        "state": {
+          "none": "Aucun",
+          "home": "Maison",
+          "sleep": "Sommeil",
+          "eco": "Éco",
+          "comfort": "Confort",
+          "away": "Absent"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "Capteur d'humidité",
         "hvac_mode": "Contrôle du mode HVAC",
         "fan_mode": "Contrôle du ventilateur",
+        "preset_mode": "Contrôle des préréglages",
         "temp_setpoint": "Contrôle de la température"
       }
     },

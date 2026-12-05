@@ -31,6 +31,17 @@
           "medium": "Medium",
           "high": "High"
         }
+      },
+      "preset_mode": {
+        "name": "Preset",
+        "state": {
+          "none": "None",
+          "home": "Home",
+          "sleep": "Sleep",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "away": "Away"
+        }
       }
     }
   },
@@ -95,6 +106,7 @@
         "current_humidity": "Humidity sensor",
         "hvac_mode": "HVAC control",
         "fan_mode": "Fan control",
+        "preset_mode": "Preset control",
         "temp_setpoint": "Temperature control"
       }
     },
