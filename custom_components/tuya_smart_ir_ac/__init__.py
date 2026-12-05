@@ -30,7 +30,11 @@ from .coordinator import TuyaClimateCoordinator, TuyaSensorCoordinator
 from .manager import TuyaIRManager
 from .models import HubConfigEntry, RuntimeData
 from .connector import TuyaConnector
-from .presets import GlobalPresetManager, HvacModePresetManager
+from .presets import (
+    GlobalPresetManager,
+    HvacModePresetManager,
+    LastPresetHvacModeManager,
+)
 from .presets_editor import async_register_websocket_handlers
 
 _LOGGER = logging.getLogger(__package__)
@@ -92,6 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
 
         global_preset_manager = GlobalPresetManager(entry)
         hvac_mode_preset_manager = HvacModePresetManager()
+        last_preset_hvac_mode_manager = LastPresetHvacModeManager()
 
         entry.runtime_data = RuntimeData(
             connector=connector,
@@ -100,6 +105,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
             ir_manager=TuyaIRManager(hass, entry, connector),
             global_preset_manager=global_preset_manager,
             hvac_mode_preset_manager=hvac_mode_preset_manager,
+            last_preset_hvac_mode_manager=last_preset_hvac_mode_manager,
         )
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -160,6 +166,7 @@ async def async_update_entry(hass: HomeAssistant, entry: HubConfigEntry) -> None
         ir_manager=current_data.ir_manager,
         global_preset_manager=global_preset_manager,
         hvac_mode_preset_manager=hvac_mode_preset_manager,
+        last_preset_hvac_mode_manager=current_data.last_preset_hvac_mode_manager,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

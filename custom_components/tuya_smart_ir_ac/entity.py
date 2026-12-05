@@ -53,7 +53,6 @@ class TuyaClimateEntity:
             model=CLIMATE_MODEL,
         )
         self._temperature_unit = UnitOfTemperature.CELSIUS
-        self._last_valid_preset_hvac_mode = None
         self._command_handler = ClimateCommandHandler(
             runtime_data=runtime_data,
             config=self._config,
@@ -68,6 +67,12 @@ class TuyaClimateEntity:
         """Return this device's latest data from the coordinator."""
         return self.coordinator.get_climate_data(self._config.climate_id)
 
+    def _get_last_valid_preset_hvac_mode(self) -> HVACMode | None:
+        """Return the last preset-compatible HVAC mode for this climate."""
+        return self._runtime_data.last_preset_hvac_mode_manager.get_last_valid_hvac_mode(
+            self._config.climate_id
+        )
+
     def get_preset_modes(self) -> list[str]:
         """Return the global presets available for this climate's current state."""
         climate_data = self._get_climate_data()
@@ -75,7 +80,7 @@ class TuyaClimateEntity:
             preset_names=self._config.preset_modes,
             hvac_mode=climate_data.hvac_mode,
             current_hvac_mode=climate_data.current_hvac_mode,
-            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
+            last_valid_hvac_mode=self._get_last_valid_preset_hvac_mode(),
         )
 
     def get_preset_mode(self) -> str:
@@ -85,7 +90,7 @@ class TuyaClimateEntity:
             preset_names=self._config.preset_modes,
             hvac_mode=climate_data.hvac_mode,
             current_hvac_mode=climate_data.current_hvac_mode,
-            last_valid_hvac_mode=self._last_valid_preset_hvac_mode,
+            last_valid_hvac_mode=self._get_last_valid_preset_hvac_mode(),
             temperature=climate_data.temperature,
             fan_mode=climate_data.fan_mode,
             min_temperature=self._config.min_temperature,
@@ -100,11 +105,21 @@ class TuyaClimateEntity:
                 async_track_state_change_event(self.hass, valid_sensors, self._handle_sensor_state_change)
             )
 
+    def async_track_preset_hvac_mode(self) -> None:
+        """Refresh entity state when shared preset HVAC history changes."""
+        self.async_on_remove(
+            self._runtime_data.last_preset_hvac_mode_manager.add_listener(
+                self._config.climate_id,
+                self.async_write_ha_state,
+            )
+        )
+
     def update_preset_history(self) -> None:
         """Update the history of the last valid HVAC mode supporting presets."""
-        mode = self._get_climate_data().hvac_mode
-        if mode in (HVACMode.COOL, HVACMode.HEAT):
-            self._last_valid_preset_hvac_mode = mode
+        self._runtime_data.last_preset_hvac_mode_manager.update_last_valid_hvac_mode(
+            self._config.climate_id,
+            self._get_climate_data().hvac_mode,
+        )
 
     def get_temperature_unit_of_measurement(self) -> str:
         """Read the measurement scale symbol used by the designated temperature tracking source."""

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
 from typing import Any
 
 from homeassistant.components.climate import HVACMode
@@ -203,3 +204,45 @@ class HvacModePresetManager:
     def _get_or_create_preset_data(self, climate_id: str) -> HvacModePresetData:
         """Return a climate's preset data, creating it if needed."""
         return self._presets.setdefault(climate_id, HvacModePresetData())
+
+
+class LastPresetHvacModeManager:
+    """Share the last preset-compatible HVAC mode for each climate."""
+
+    _SUPPORTED_MODES = (HVACMode.COOL, HVACMode.HEAT)
+
+    def __init__(self) -> None:
+        """Initialize shared in-memory HVAC mode state."""
+        self._last_valid_modes: dict[str, HVACMode] = {}
+        self._listeners: dict[str, set[Callable[[], None]]] = {}
+
+    def get_last_valid_hvac_mode(self, climate_id: str) -> HVACMode | None:
+        """Return the last preset-compatible HVAC mode for a climate."""
+        return self._last_valid_modes.get(climate_id)
+
+    def add_listener(
+        self, climate_id: str, listener: Callable[[], None]
+    ) -> Callable[[], None]:
+        """Register a callback for changes to a climate's preset HVAC mode."""
+        listeners = self._listeners.setdefault(climate_id, set())
+        listeners.add(listener)
+
+        def remove_listener() -> None:
+            listeners.discard(listener)
+            if not listeners:
+                self._listeners.pop(climate_id, None)
+
+        return remove_listener
+
+    def update_last_valid_hvac_mode(
+        self, climate_id: str, mode: HVACMode
+    ) -> None:
+        """Record a newly observed preset-compatible HVAC mode."""
+        if mode not in self._SUPPORTED_MODES:
+            return
+        if self._last_valid_modes.get(climate_id) is mode:
+            return
+
+        self._last_valid_modes[climate_id] = mode
+        for listener in tuple(self._listeners.get(climate_id, ())):
+            listener()

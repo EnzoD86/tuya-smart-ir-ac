@@ -4,7 +4,7 @@ from typing import Any
 from homeassistant.components.select import SelectEntity
 from homeassistant.components.climate.const import PRESET_NONE
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.components.climate import HVACMode
@@ -167,6 +167,18 @@ class TuyaPresetSelect(SelectEntity, TuyaClimateEntity, CoordinatorEntity):
         self._attr_translation_key = ENTITY_PRESET_MODE
         self._attr_icon = "mdi:home-thermometer"
 
+    async def async_added_to_hass(self) -> None:
+        """Initialize preset history from the current climate state."""
+        await super().async_added_to_hass()
+        self.async_track_preset_hvac_mode()
+        self.update_preset_history()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Refresh shared preset history and the available options."""
+        self.update_preset_history()
+        self.async_write_ha_state()
+
     @property
     def options(self) -> list[str]:
         """Return the presets available for the climate's current state."""
@@ -179,8 +191,5 @@ class TuyaPresetSelect(SelectEntity, TuyaClimateEntity, CoordinatorEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Apply the selected preset through the climate command handler."""
-        await self._command_handler.async_handle_set_preset_mode(
-            option,
-            self._last_valid_preset_hvac_mode,
-        )
+        await self._command_handler.async_handle_set_preset_mode(option)
         self.async_write_ha_state()

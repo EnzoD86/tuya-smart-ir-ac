@@ -65,6 +65,9 @@ ENTITY_SENSOR_TEMPERATURE = "temperature"
 ENTITY_SENSOR_HUMIDITY = "humidity"
 ENTITY_SENSOR_BATTERY = "battery"
 
+# Entity Attributes
+ATTR_LAST_VALID_PRESET_HVAC_MODE = "last_valid_preset_hvac_mode"
+
 # Configuration Flow Keys
 CONF_ACCESS_ID = "access_id"
 CONF_ACCESS_SECRET = "access_secret"

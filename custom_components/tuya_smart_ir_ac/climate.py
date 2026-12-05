@@ -4,9 +4,14 @@ from typing import Any
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import ClimateEntityFeature,HVACMode
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DEVICE_TYPE_CLIMATES, TEMPERATURE_STEP
+from .const import (
+    ATTR_LAST_VALID_PRESET_HVAC_MODE,
+    DEVICE_TYPE_CLIMATES,
+    TEMPERATURE_STEP,
+)
 from .entity import TuyaClimateEntity
 from .models import HubConfigEntry, RuntimeData
 
@@ -36,7 +41,9 @@ async def async_setup_entry(
         async_add_entities(active_entities)
 
 
-class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
+class TuyaClimate(
+    ClimateEntity, RestoreEntity, TuyaClimateEntity, CoordinatorEntity
+):
     """Representation of a Tuya climate entity managed via IR."""
 
     def __init__(self, config_data: dict[str, Any], runtime_data: RuntimeData) -> None:
@@ -105,9 +112,29 @@ class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
         """Return the current preset mode."""
         return self.get_preset_mode()
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Expose the last preset-compatible HVAC mode for restoration."""
+        attributes = dict(super().extra_state_attributes or {})
+        last_valid_hvac_mode = self._get_last_valid_preset_hvac_mode()
+        if last_valid_hvac_mode is not None:
+            attributes[ATTR_LAST_VALID_PRESET_HVAC_MODE] = last_valid_hvac_mode.value
+        return attributes
+
     async def async_added_to_hass(self) -> None:
         """Restore previous entity state and track source sensors."""
         await super().async_added_to_hass()
+        self.async_track_preset_hvac_mode()
+        last_state = await self.async_get_last_state()
+        if last_state is not None:
+            last_valid_hvac_mode = last_state.attributes.get(
+                ATTR_LAST_VALID_PRESET_HVAC_MODE
+            )
+            if last_valid_hvac_mode is not None:
+                self._runtime_data.last_preset_hvac_mode_manager.update_last_valid_hvac_mode(
+                    self._config.climate_id,
+                    HVACMode(last_valid_hvac_mode),
+                )
         self.async_track_sensor_states(
             [self._config.temperature_sensor, self._config.humidity_sensor]
         )
@@ -149,8 +176,5 @@ class TuyaClimate(ClimateEntity, TuyaClimateEntity, CoordinatorEntity):
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set preset mode for the climate."""
-        await self._command_handler.async_handle_set_preset_mode(
-            preset_mode,
-            self._last_valid_preset_hvac_mode,
-        )
+        await self._command_handler.async_handle_set_preset_mode(preset_mode)
         self.async_write_ha_state()

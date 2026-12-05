@@ -66,7 +66,11 @@ if TYPE_CHECKING:
     from .coordinator import TuyaClimateCoordinator, TuyaSensorCoordinator
     from .manager import TuyaIRManager
     from .connector import TuyaConnector
-    from .presets import GlobalPresetManager, HvacModePresetManager
+    from .presets import (
+        GlobalPresetManager,
+        HvacModePresetManager,
+        LastPresetHvacModeManager,
+    )
 
 type HubConfigEntry = ConfigEntry[RuntimeData]
 type GlobalPresets = dict[str, dict[HVACMode, GlobalClimatePresetData]]
@@ -81,6 +85,7 @@ class RuntimeData:
     ir_manager: TuyaIRManager
     global_preset_manager: GlobalPresetManager
     hvac_mode_preset_manager: HvacModePresetManager
+    last_preset_hvac_mode_manager: LastPresetHvacModeManager
 
 
 @dataclass(frozen=True)

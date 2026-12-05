@@ -120,7 +120,6 @@ class ClimateCommandHandler:
     async def async_handle_set_preset_mode(
         self,
         preset_name: str,
-        last_valid_hvac_mode: HVACMode | None,
     ) -> None:
         """Resolve and apply a configured global climate preset."""
         climate_data = self._runtime_data.climate_coordinator.get_climate_data(
@@ -130,7 +129,11 @@ class ClimateCommandHandler:
             preset_name=preset_name,
             hvac_mode=climate_data.hvac_mode,
             current_hvac_mode=climate_data.current_hvac_mode,
-            last_valid_hvac_mode=last_valid_hvac_mode,
+            last_valid_hvac_mode=(
+                self._runtime_data.last_preset_hvac_mode_manager.get_last_valid_hvac_mode(
+                    self._config.climate_id
+                )
+            ),
             current_fan_mode=climate_data.fan_mode,
             min_temperature=self._config.min_temperature,
             max_temperature=self._config.max_temperature,
@@ -215,6 +218,11 @@ class ClimateCommandHandler:
                 temperature=target_temperature,
                 fan_mode=target_fan_mode,
             )
+
+        self._runtime_data.last_preset_hvac_mode_manager.update_last_valid_hvac_mode(
+            self._config.climate_id,
+            target_mode,
+        )
 
     async def _async_trigger_custom_power_on(self) -> None:
         """Press the configured custom power-on button."""
