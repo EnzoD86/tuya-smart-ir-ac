@@ -31,7 +31,23 @@
           "medium": "Medio",
           "high": "Alto"
         }
+      },
+      "preset_mode": {
+        "name": "Preset",
+        "state": {
+          "none": "Nessuno",
+          "home": "In casa",
+          "sleep": "Sonno",
+          "eco": "Eco",
+          "comfort": "Comfort",
+          "away": "Fuori casa"
+        }
       }
+    }
+  },
+  "config_panel": {
+    "global_presets": {
+      "title": "Gestione Preset Globali"
     }
   },
   "selector": {
@@ -90,6 +106,7 @@
         "current_humidity": "Sensore umidità",
         "hvac_mode": "Controllo modalità HVAC",
         "fan_mode": "Controllo ventilazione",
+        "preset_mode": "Controllo preset",
         "temp_setpoint": "Controllo temperatura"
       }
     },
@@ -98,6 +115,12 @@
         "never": "Mai",
         "always": "Sempre",
         "only_off": "Solo se spento (non consigliato)"
+      }
+    },
+    "command_types": {
+      "options": {
+        "single": "Comandi singoli",
+        "multiple": "Comando combinato"
       }
     }
   },
@@ -144,21 +167,8 @@
       },
       "presets_management": {
         "title": "Gestione Preset Globali",
-        "description": "Seleziona un preset e una modalità da configurare.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Modalità"
-        }
-      },
-      "preset_configure": {
-        "title": "Configurazione Preset",
-        "description": "Configura la temperatura e la ventilazione per questo preset.",
-        "data": {
-          "preset": "Preset Selezionato",
-          "hvac_mode": "Modalità Selezionata",
-          "temp": "Temperatura Target",
-          "fan": "Velocità Ventola"
-        }
+        "description": "Apri [Gestione Preset Globali]({url}) per modificare i preset.",
+        "submit": "Torna al menu"
       },
       "climate_management": {
         "title": "Gestione Climatizzatori",
@@ -196,7 +206,6 @@
           "humidity_sensor": "Sensore umidità",
           "min_temp": "Temperatura minima",
           "max_temp": "Temperatura massima",
-          "temp_step": "Temperatura step",
           "hvac_modes": "Modalità HVAC supportate",
           "fan_modes": "Modalità ventilazione supportate",
           "preset_modes": "Modalità preset supportate",
@@ -207,6 +216,7 @@
           "compatibility_options": {
             "name": "Opzioni di compatibilità",
             "data": {
+              "command_type": "Tipo di invio comandi",
               "hvac_power_on": "Forza l'accensione quando si imposta la modalità HVAC",
               "temp_power_on": "Forza l'accensione quando si imposta la temperatura",
               "fan_power_on": "Forza l'accensione quando si imposta la velocità della ventola",
@@ -225,7 +235,6 @@
           "humidity_sensor": "Sensore umidità",
           "min_temp": "Temperatura minima",
           "max_temp": "Temperatura massima",
-          "temp_step": "Temperatura step",
           "hvac_modes": "Modalità HVAC supportate",
           "fan_modes": "Modalità ventilazione supportate",
           "preset_modes": "Modalità preset supportate",
@@ -236,6 +245,7 @@
           "compatibility_options": {
             "name": "Opzioni di compatibilità",
             "data": {
+              "command_type": "Tipo di invio comandi",
               "hvac_power_on": "Forza l'accensione quando si imposta la modalità HVAC",
               "temp_power_on": "Forza l'accensione quando si imposta la temperatura",
               "fan_power_on": "Forza l'accensione quando si imposta la velocità della ventola",

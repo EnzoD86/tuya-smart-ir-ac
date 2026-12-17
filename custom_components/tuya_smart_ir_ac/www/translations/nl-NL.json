@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Globale presets beheren",
+    "description": "Bewerk alle presets voor koelen en verwarmen. Wijzigingen gelden voor airconditioners die zijn verbonden met de geselecteerde hub.",
+    "loading": "Laden…",
+    "hub": "Hub",
+    "preset": "Preset",
+    "cool": "Koelen",
+    "heat": "Verwarmen",
+    "temperature": "Temperatuur",
+    "fan": "Ventilator",
+    "save": "Opslaan",
+    "saving": "Opslaan…",
+    "reset": "Standaardwaarden herstellen",
+    "resetNotice": "Standaardwaarden voor deze hub geladen. Klik op Opslaan om ze toe te passen.",
+    "back": "Terug",
+    "saved": "Globale presets opgeslagen.",
+    "loadError": "Kan globale presets niet laden.",
+    "entryNotFound": "De geselecteerde hub is niet gevonden. Open de preseteditor opnieuw via het menu Configureren van die hub.",
+    "noHubs": "Er zijn geen Tuya Smart IR AC-hubs geconfigureerd.",
+    "invalid": "Controleer of elke temperatuur tussen 16 en 30 ligt.",
+    "presets": {
+      "home": "Thuis",
+      "sleep": "Slapen",
+      "eco": "Eco",
+      "comfort": "Comfort",
+      "away": "Afwezig"
+    },
+    "fans": {
+      "auto": "Automatisch",
+      "low": "Laag",
+      "medium": "Middel",
+      "high": "Hoog"
+    }
+  }
+}

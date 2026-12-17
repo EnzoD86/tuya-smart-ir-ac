@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Gerenciamento de Presets Globais",
+    "description": "Edite todos os presets de refrigeração e aquecimento. As alterações se aplicam aos aparelhos de ar-condicionado conectados ao hub selecionado.",
+    "loading": "Carregando…",
+    "hub": "Hub",
+    "preset": "Preset",
+    "cool": "Resfriamento",
+    "heat": "Aquecimento",
+    "temperature": "Temperatura",
+    "fan": "Ventilador",
+    "save": "Salvar",
+    "saving": "Salvando…",
+    "reset": "Restaurar padrões",
+    "resetNotice": "Valores padrão carregados para este hub. Clique em Salvar para aplicá-los.",
+    "back": "Voltar",
+    "saved": "Presets globais salvos.",
+    "loadError": "Não foi possível carregar os presets globais.",
+    "entryNotFound": "Hub selecionado não encontrado. Reabra o editor de presets pelo menu Configurar desse hub.",
+    "noHubs": "Nenhum hub Tuya Smart IR AC está configurado.",
+    "invalid": "Verifique se cada temperatura está entre 16 e 30.",
+    "presets": {
+      "home": "Casa",
+      "sleep": "Dormir",
+      "eco": "Eco",
+      "comfort": "Conforto",
+      "away": "Ausente"
+    },
+    "fans": {
+      "auto": "Automático",
+      "low": "Baixa",
+      "medium": "Média",
+      "high": "Alta"
+    }
+  }
+}

@@ -10,10 +10,6 @@ from homeassistant.const import CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.components.climate.const import (
-    FAN_AUTO,
-    FAN_HIGH,
-    FAN_LOW,
-    FAN_MEDIUM,
     HVACMode,
     PRESET_NONE,
 )
@@ -38,6 +34,7 @@ from .const import (
     CONF_ACCESS_SECRET,
     CONF_CLIMATE_UPDATE_INTERVAL,
     CONF_COMPATIBILITY_OPTIONS,
+    CONF_COMMAND_TYPE,
     CONF_CUSTOM_POWER_ON,
     CONF_DEVICE_ID,
     CONF_DRY_MIN_FAN,
@@ -45,7 +42,6 @@ from .const import (
     CONF_ENABLE_PULSAR,
     CONF_FAN_MODES,
     CONF_FAN_POWER_ON,
-    CONF_GLOBAL_PRESETS,
     CONF_HUMIDITY_SENSOR,
     CONF_HVAC_MODES,
     CONF_HVAC_POWER_ON,
@@ -59,35 +55,35 @@ from .const import (
     CONF_TEMP_MAX,
     CONF_TEMP_MIN,
     CONF_TEMP_POWER_ON,
-    CONF_TEMP_STEP,
     CONF_TEMP_UNIT,
     CONF_TUYA_COUNTRY,
-    DEFAULT_FAN_MODE,
     DEFAULT_DRY_MIN_FAN,
     DEFAULT_DRY_MIN_TEMP,
     DEFAULT_ENABLE_PULSAR,
     DEFAULT_FAN_POWER_ON,
-    DEFAULT_GLOBAL_PRESETS,
+    DEFAULT_COMMAND_TYPE,
     DEFAULT_HVAC_POWER_ON,
     DEFAULT_MAX_TEMP,
     DEFAULT_MIN_TEMP,
-    DEFAULT_PRECISION,
     DEFAULT_TEMPERATURE,
     DEFAULT_TEMP_POWER_ON,
     DEVICE_TYPE_CLIMATES,
     DEVICE_TYPE_GENERICS,
     DEVICE_TYPE_SENSORS,
     DOMAIN,
+    GLOBAL_PRESETS_PANEL_URL,
     ENTITY_SENSOR_BATTERY,
     ENTITY_SENSOR_HUMIDITY,
     ENTITY_SENSOR_TEMPERATURE,
     SUPPORTED_FAN_MODES,
     SUPPORTED_HVAC_MODES,
     SUPPORTED_HVAC_PRESETS,
+    SUPPORTED_COMMAND_TYPES,
     SUPPORTED_OPTIONAL_ENTITIES,
     SUPPORTED_POWER_ON_MODES,
     SUPPORTED_PRESET_MODES,
     TRANSLATION_KEY_COUNTRIES,
+    TRANSLATION_KEY_COMMAND_TYPES,
     TRANSLATION_KEY_FAN_MODES,
     TRANSLATION_KEY_HVAC_MODES,
     TRANSLATION_KEY_HVAC_PRESETS,
@@ -98,7 +94,6 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .models import TuyaClimateData, TuyaSensorData
-from .helpers import merge_presets_with_defaults
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -206,7 +201,29 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
         self._next_action = None
         return self.async_show_menu(
             step_id="init",
-            menu_options=["device_management", "presets_management",  "hub_settings"]
+            menu_options=[
+                "device_management",
+                "presets_management",
+                "hub_settings",
+            ],
+        )
+
+    async def async_step_presets_management(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Provide a link to the global preset editor."""
+        if user_input is not None:
+            return await self.async_step_init()
+
+        return self.async_show_form(
+            step_id="presets_management",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "url": (
+                    f"/{GLOBAL_PRESETS_PANEL_URL}"
+                    f"?entry_id={self.config_entry.entry_id}"
+                ),
+            },
         )
     
     async def async_step_hub_settings(
@@ -356,7 +373,13 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
         if user_input is not None:
             overwrite_invalid_user_input(user_input)
-            climates[index] = {**climates[index], **user_input}
+            updated_climate = {**climates[index], **user_input}
+
+            for sensor_key in (CONF_TEMPERATURE_SENSOR, CONF_HUMIDITY_SENSOR):
+                if not user_input.get(sensor_key):
+                    updated_climate.pop(sensor_key, None)
+                    
+            climates[index] = updated_climate
             self._selected_device_id = None
             return self.async_create_entry(
                 title="",
@@ -409,119 +432,6 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             data_schema=vol.Schema({vol.Required("climate_id"): vol.In(options)})
         )
     
-    # Climate preset management flows
-    
-    async def async_step_presets_management(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Global preset selection preset and mode."""
-        if user_input is not None:
-            return await self.async_step_preset_configure(user_input)
-
-        available_presets = list(DEFAULT_GLOBAL_PRESETS.keys())
-        available_hvac_modes = list({
-            mode 
-            for preset_configs in DEFAULT_GLOBAL_PRESETS.values() 
-            for mode in preset_configs.keys()
-        })
-
-        return self.async_show_form(
-            step_id="presets_management",
-            last_step=False,
-            data_schema=vol.Schema({
-                vol.Required("preset"): SelectSelector(
-                    SelectSelectorConfig(
-                        options=available_presets,
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=TRANSLATION_KEY_PRESET_MODES
-                    )
-                ),
-                vol.Required("hvac_mode"): SelectSelector(
-                    SelectSelectorConfig(
-                        options=available_hvac_modes,
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=TRANSLATION_KEY_HVAC_MODES
-                    )
-                ),
-            })
-        )
-
-    async def async_step_preset_configure(
-        self, user_input: dict[str, Any] | None = None
-    ) -> FlowResult:
-        """Global preset setup and save."""
-        
-        preset_data = dict(self.config_entry.options.get(CONF_GLOBAL_PRESETS, {}))
-
-        if user_input is not None and "temp" in user_input:
-            preset = user_input["preset"]
-            mode = user_input["hvac_mode"]
-            
-            if preset not in preset_data:
-                preset_data[preset] = {}
-            
-            preset_data[preset][mode] = {
-                "temp": user_input["temp"],
-                "fan": user_input["fan"]
-            }
-            
-            self.hass.config_entries.async_update_entry(
-                self.config_entry, 
-                options={**self.config_entry.options, CONF_GLOBAL_PRESETS: preset_data}
-            )
-            
-            if self.config_entry.runtime_data:
-                updated_presets = merge_presets_with_defaults(
-                    saved_presets=preset_data,
-                    defaults=DEFAULT_GLOBAL_PRESETS
-                )
-                self.config_entry.runtime_data.global_presets.clear()
-                self.config_entry.runtime_data.global_presets.update(updated_presets)
-                
-            return await self.async_step_init()
-
-        preset = user_input.get("preset") if user_input else ""
-        mode = user_input.get("hvac_mode") if user_input else ""
-        
-        default_conf = DEFAULT_GLOBAL_PRESETS.get(preset, {}).get(mode, {})
-        current_conf = preset_data.get(preset, {}).get(mode, default_conf)
-
-        return self.async_show_form(
-            step_id="preset_configure",
-            data_schema=vol.Schema({
-                vol.Required("preset", default=preset): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[preset], 
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=TRANSLATION_KEY_PRESET_MODES
-                    )
-                ),
-                vol.Required("hvac_mode", default=mode): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[mode],
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=TRANSLATION_KEY_HVAC_MODES
-                    )
-                ),
-                vol.Required("temp", default=current_conf.get("temp", DEFAULT_TEMPERATURE)): NumberSelector(
-                    NumberSelectorConfig(
-                        min=DEFAULT_MIN_TEMP,
-                        max=DEFAULT_MAX_TEMP,
-                        step=1,
-                        mode=NumberSelectorMode.SLIDER
-                    )
-                ),
-                vol.Required("fan", default=current_conf.get("fan", DEFAULT_FAN_MODE)): SelectSelector(
-                    SelectSelectorConfig(
-                        options=[FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH],
-                        mode=SelectSelectorMode.DROPDOWN,
-                        translation_key=TRANSLATION_KEY_FAN_MODES
-                    )
-                ),
-            })
-        )
-
-
     # Generic device management flows
 
     async def async_step_generic_management(
@@ -855,11 +765,6 @@ def climate_data() -> dict[vol.Marker, Any]:
                 mode=NumberSelectorMode.BOX,
             )
         ),
-        vol.Required(CONF_TEMP_STEP, default=DEFAULT_PRECISION): NumberSelector(
-            NumberSelectorConfig(
-                min=0.1, max=1, step=0.1, mode=NumberSelectorMode.BOX
-            )
-        ),
         vol.Required(CONF_HVAC_MODES, default=[m for m in SUPPORTED_HVAC_MODES if m != HVACMode.OFF]): SelectSelector(
             SelectSelectorConfig(
                 options=[mode for mode in SUPPORTED_HVAC_MODES if mode != HVACMode.OFF],
@@ -904,12 +809,22 @@ def climate_data() -> dict[vol.Marker, Any]:
             vol.Schema(
                 {
                     vol.Optional(
+                        CONF_COMMAND_TYPE, default=DEFAULT_COMMAND_TYPE
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=SUPPORTED_COMMAND_TYPES,
+                            multiple=False,
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key=TRANSLATION_KEY_COMMAND_TYPES,
+                        )
+                    ),
+                    vol.Optional(
                         CONF_HVAC_POWER_ON, default=DEFAULT_HVAC_POWER_ON
                     ): SelectSelector(
                         SelectSelectorConfig(
                             options=SUPPORTED_POWER_ON_MODES,
                             multiple=False,
-                            mode=SelectSelectorMode.LIST,
+                            mode=SelectSelectorMode.DROPDOWN,
                             translation_key=TRANSLATION_KEY_POWER_ON_MODES,
                         )
                     ),
@@ -919,7 +834,7 @@ def climate_data() -> dict[vol.Marker, Any]:
                         SelectSelectorConfig(
                             options=SUPPORTED_POWER_ON_MODES,
                             multiple=False,
-                            mode=SelectSelectorMode.LIST,
+                            mode=SelectSelectorMode.DROPDOWN,
                             translation_key=TRANSLATION_KEY_POWER_ON_MODES,
                         )
                     ),
@@ -929,7 +844,7 @@ def climate_data() -> dict[vol.Marker, Any]:
                         SelectSelectorConfig(
                             options=SUPPORTED_POWER_ON_MODES,
                             multiple=False,
-                            mode=SelectSelectorMode.LIST,
+                            mode=SelectSelectorMode.DROPDOWN,
                             translation_key=TRANSLATION_KEY_POWER_ON_MODES,
                         )
                     ),
@@ -1017,4 +932,3 @@ def overwrite_invalid_user_input(user_input: dict[str, Any]) -> None:
             updated_presets = list(preset_modes)
             updated_presets.insert(0, PRESET_NONE)
             user_input[CONF_PRESET_MODES] = updated_presets
-

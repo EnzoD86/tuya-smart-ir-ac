@@ -96,7 +96,7 @@ class TuyaClimateTemperatureSensor(SensorEntity, TuyaClimateEntity):
 
     async def async_added_to_hass(self) -> None:
         """Register state tracker listener upon entity addition to Home Assistant."""
-        self.async_track_sensor_states([self._temperature_sensor])
+        self.async_track_sensor_states([self._config.temperature_sensor])
 
     @callback
     def _handle_sensor_state_change(self, event) -> None:
@@ -124,7 +124,7 @@ class TuyaClimateHumiditySensor(SensorEntity, TuyaClimateEntity):
 
     async def async_added_to_hass(self) -> None:
         """Register state tracker listener upon entity addition to Home Assistant."""
-        self.async_track_sensor_states([self._humidity_sensor])
+        self.async_track_sensor_states([self._config.humidity_sensor])
 
     @callback
     def _handle_sensor_state_change(self, event) -> None:
@@ -133,18 +133,18 @@ class TuyaClimateHumiditySensor(SensorEntity, TuyaClimateEntity):
             self.async_write_ha_state()
             
 
-class TuyaSensorTemperatureSensor(SensorEntity, CoordinatorEntity, TuyaSensorEntity):
+class TuyaSensorTemperatureSensor(SensorEntity, TuyaSensorEntity, CoordinatorEntity):
     """Temperature sensor entity updated via standalone Temperature/Humidity coordinator."""
 
     def __init__(self, config_data: dict[str, Any], runtime_data: RuntimeData) -> None:
         """Initialize the physical environmental temperature sensor."""
         TuyaSensorEntity.__init__(self, config_data, runtime_data, ENTITY_SENSOR_TEMPERATURE)
-        super().__init__(runtime_data.sensor_coordinator)
+        CoordinatorEntity.__init__(self, runtime_data.sensor_coordinator)
 
         self._attr_has_entity_name = True
         self._attr_device_class = SensorDeviceClass.TEMPERATURE
         self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._attr_native_unit_of_measurement = self._unit_of_measurement
+        self._attr_native_unit_of_measurement = self._config.temperature_unit
 
     @property
     def native_value(self) -> float | None:
@@ -157,13 +157,13 @@ class TuyaSensorTemperatureSensor(SensorEntity, CoordinatorEntity, TuyaSensorEnt
         self.async_write_ha_state()
 
 
-class TuyaSensorHumiditySensor(SensorEntity, CoordinatorEntity, TuyaSensorEntity):
+class TuyaSensorHumiditySensor(SensorEntity, TuyaSensorEntity, CoordinatorEntity):
     """Humidity sensor entity updated via standalone Temperature/Humidity coordinator."""
 
     def __init__(self, config_data: dict[str, Any], runtime_data: RuntimeData) -> None:
         """Initialize the physical environmental humidity sensor."""
         TuyaSensorEntity.__init__(self, config_data, runtime_data, ENTITY_SENSOR_HUMIDITY)
-        super().__init__(runtime_data.sensor_coordinator)
+        CoordinatorEntity.__init__(self, runtime_data.sensor_coordinator)
 
         self._attr_has_entity_name = True
         self._attr_device_class = SensorDeviceClass.HUMIDITY
@@ -181,13 +181,13 @@ class TuyaSensorHumiditySensor(SensorEntity, CoordinatorEntity, TuyaSensorEntity
         self.async_write_ha_state()
 
 
-class TuyaSensorBatterySensor(SensorEntity, CoordinatorEntity, TuyaSensorEntity):
+class TuyaSensorBatterySensor(SensorEntity, TuyaSensorEntity, CoordinatorEntity):
     """Battery diagnostic sensor entity updated via standalone Temperature/Humidity coordinator."""
 
     def __init__(self, config_data: dict[str, Any], runtime_data: RuntimeData) -> None:
         """Initialize the physical environmental battery diagnostic sensor."""
         TuyaSensorEntity.__init__(self, config_data, runtime_data, ENTITY_SENSOR_BATTERY)
-        super().__init__(runtime_data.sensor_coordinator)
+        CoordinatorEntity.__init__(self, runtime_data.sensor_coordinator)
 
         self._attr_has_entity_name = True
         self._attr_device_class = SensorDeviceClass.BATTERY

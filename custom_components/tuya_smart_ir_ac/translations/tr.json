@@ -31,7 +31,23 @@
           "medium": "Orta",
           "high": "Yüksek"
         }
+      },
+      "preset_mode": {
+        "name": "Ön ayar",
+        "state": {
+          "none": "Yok",
+          "home": "Ev",
+          "sleep": "Uyku",
+          "eco": "Eko",
+          "comfort": "Konfor",
+          "away": "Dışarıda"
+        }
       }
+    }
+  },
+  "config_panel": {
+    "global_presets": {
+      "title": "Genel Ön Ayar Yönetimi"
     }
   },
   "selector": {
@@ -90,6 +106,7 @@
         "current_humidity": "Nem sensörü",
         "hvac_mode": "HVAC kontrolü",
         "fan_mode": "Fan kontrolü",
+        "preset_mode": "Ön ayar kontrolü",
         "temp_setpoint": "Sıcaklık kontrolü"
       }
     },
@@ -98,6 +115,12 @@
         "never": "Asla",
         "always": "Her zaman",
         "only_off": "Yalnızca kapalıysa (önerilmez)"
+      }
+    },
+    "command_types": {
+      "options": {
+        "single": "Tekli komutlar",
+        "multiple": "Birleşik komut"
       }
     }
   },
@@ -129,7 +152,7 @@
         "title": "Tuya Smart IR Yapılandırması",
         "menu_options": {
           "device_management": "Cihaz Yönetimi",
-          "presets_management": "Global Presets Management",
+          "presets_management": "Genel Ön Ayar Yönetimi",
           "hub_settings": "Hub Ayarları"
         }
       },
@@ -143,22 +166,9 @@
         }
       },
       "presets_management": {
-        "title": "Global Presets Management",
-        "description": "Select a preset and a mode to configure.",
-        "data": {
-          "preset": "Preset",
-          "hvac_mode": "Mode"
-        }
-      },
-      "preset_configure": {
-        "title": "Preset Configuration",
-        "description": "Configure temperature and fan mode for this preset.",
-        "data": {
-          "preset": "Selected Preset",
-          "hvac_mode": "Selected Mode",
-          "temp": "Target Temperature",
-          "fan": "Fan Speed"
-        }
+        "title": "Genel Ön Ayar Yönetimi",
+        "description": "Ön ayarları düzenlemek için [Genel Ön Ayar Yönetimi]({url}) sayfasını açın.",
+        "submit": "Menüye dön"
       },
       "climate_management": {
         "title": "Klima Yönetimi",
@@ -196,7 +206,6 @@
           "humidity_sensor": "Nem sensörü",
           "min_temp": "Minimum sıcaklık",
           "max_temp": "Maksimum sıcaklık",
-          "temp_step": "Sıcaklık adımı",
           "hvac_modes": "Desteklenen HVAC modları",
           "fan_modes": "Desteklenen FAN modları",
           "preset_modes": "Desteklenen ön ayar modları",
@@ -207,6 +216,7 @@
           "compatibility_options": {
             "name": "Uyumluluk seçenekleri",
             "data": {
+              "command_type": "Komut gönderme türü",
               "hvac_power_on": "HVAC modu ayarlanırken gücü açmaya zorla",
               "temp_power_on": "Sıcaklığı ayarlarken açmaya zorlayın",
               "fan_power_on": "Fan hızını ayarlarken gücü açmaya zorlayın",
@@ -225,7 +235,6 @@
           "humidity_sensor": "Nem sensörü",
           "min_temp": "Minimum sıcaklık",
           "max_temp": "Maksimum sıcaklık",
-          "temp_step": "Sıcaklık adımı",
           "hvac_modes": "Desteklenen HVAC modları",
           "fan_modes": "Desteklenen FAN modları",
           "preset_modes": "Desteklenen ön ayar modları",
@@ -236,6 +245,7 @@
           "compatibility_options": {
             "name": "Uyumluluk seçenekleri",
             "data": {
+              "command_type": "Komut gönderme türü",
               "hvac_power_on": "HVAC modu ayarlanırken gücü açmaya zorla",
               "temp_power_on": "Sıcaklığı ayarlarken açmaya zorlayın",
               "fan_power_on": "Fan hızını ayarlarken gücü açmaya zorlayın",

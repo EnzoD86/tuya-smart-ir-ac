@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Genel Ön Ayar Yönetimi",
+    "description": "Soğutma ve ısıtma için tüm ön ayarları düzenleyin. Değişiklikler seçili hub'a bağlı klimalara uygulanır.",
+    "loading": "Yükleniyor…",
+    "hub": "Hub",
+    "preset": "Ön ayar",
+    "cool": "Soğutma",
+    "heat": "Isıtma",
+    "temperature": "Sıcaklık",
+    "fan": "Fan",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "reset": "Varsayılanları geri yükle",
+    "resetNotice": "Bu hub için varsayılan değerler yüklendi. Uygulamak için Kaydet'e tıklayın.",
+    "back": "Geri",
+    "saved": "Genel ön ayarlar kaydedildi.",
+    "loadError": "Genel ön ayarlar yüklenemedi.",
+    "entryNotFound": "Seçili hub bulunamadı. Ön ayar düzenleyicisini bu hub'ın Yapılandır menüsünden yeniden açın.",
+    "noHubs": "Yapılandırılmış Tuya Smart IR AC hub'ı yok.",
+    "invalid": "Her sıcaklığın 16 ile 30 arasında olduğunu kontrol edin.",
+    "presets": {
+      "home": "Ev",
+      "sleep": "Uyku",
+      "eco": "Eko",
+      "comfort": "Konfor",
+      "away": "Dışarıda"
+    },
+    "fans": {
+      "auto": "Otomatik",
+      "low": "Düşük",
+      "medium": "Orta",
+      "high": "Yüksek"
+    }
+  }
+}

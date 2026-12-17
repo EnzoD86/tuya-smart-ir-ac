@@ -22,6 +22,20 @@ CLIMATE_MODEL = "IR Air Conditioning"
 GENERIC_MODEL = "IR Remote Control"
 SENSOR_MODEL = "T & H Sensor"
 
+# Web UI
+GLOBAL_PRESETS_PANEL_URL = "tuya-smart-ir-ac-presets"
+SUPPORTED_WEB_LOCALES = (
+    "de-DE",
+    "en",
+    "fr-FR",
+    "it",
+    "nl-NL",
+    "pt-BR",
+    "pt-PT",
+    "tr",
+    "zh-Hant",
+)
+
 # Platforms supported by this integration
 PLATFORMS = [
     Platform.NUMBER,
@@ -43,12 +57,16 @@ DEVICE_TYPE_SENSORS = "sensors"
 # Sub-Entity Definitions
 ENTITY_HVAC_MODE = "hvac_mode"
 ENTITY_FAN_MODE = "fan_mode"
+ENTITY_PRESET_MODE = "preset_mode"
 ENTITY_TEMPERATURE_SETPOINT = "temp_setpoint"
 ENTITY_CURRENT_TEMPERATURE = "current_temperature"
 ENTITY_CURRENT_HUMIDITY = "current_humidity"
 ENTITY_SENSOR_TEMPERATURE = "temperature"
 ENTITY_SENSOR_HUMIDITY = "humidity"
 ENTITY_SENSOR_BATTERY = "battery"
+
+# Entity Attributes
+ATTR_LAST_VALID_PRESET_HVAC_MODE = "last_valid_preset_hvac_mode"
 
 # Configuration Flow Keys
 CONF_ACCESS_ID = "access_id"
@@ -63,7 +81,6 @@ CONF_TEMPERATURE_SENSOR = "temperature_sensor"
 CONF_HUMIDITY_SENSOR = "humidity_sensor"
 CONF_TEMP_MIN = "min_temp"
 CONF_TEMP_MAX = "max_temp"
-CONF_TEMP_STEP = "temp_step"
 CONF_HVAC_MODES = "hvac_modes"
 CONF_FAN_MODES = "fan_modes"
 CONF_PRESET_MODES = "preset_modes"
@@ -71,6 +88,7 @@ CONF_HVAC_PRESETS = "hvac_presets"
 CONF_GLOBAL_PRESETS = "global_presets"
 CONF_OPTIONAL_ENTITIES = "optional_entities"
 CONF_COMPATIBILITY_OPTIONS = "compatibility_options"
+CONF_COMMAND_TYPE = "command_type"
 CONF_HVAC_POWER_ON = "hvac_power_on"
 CONF_TEMP_POWER_ON = "temp_power_on"
 CONF_FAN_POWER_ON = "fan_power_on"
@@ -79,6 +97,10 @@ CONF_DRY_MIN_FAN = "dry_min_fan"
 CONF_CUSTOM_POWER_ON = "custom_power_on"
 CONF_SENSOR_TYPES = "sensor_types"
 CONF_TEMP_UNIT = "temp_unit"
+
+# HVAC command types
+COMMAND_TYPE_SINGLE = "single"
+COMMAND_TYPE_MULTIPLE = "multiple"
 
 # Power-On Modes
 POWER_ON_NEVER = "never"
@@ -89,43 +111,47 @@ POWER_ON_ONLY_OFF = "only_off"
 PRESET_TEMP_HVAC_MODE = "temp_hvac_mode"
 PRESET_FAN_HVAC_MODE = "fan_hvac_mode"
 
+# Climate entity constraints
+TEMPERATURE_STEP = 1
+
 # Integration Defaults
 DEFAULT_MIN_TEMP = 16
 DEFAULT_MAX_TEMP = 30
-DEFAULT_PRECISION = 1.0
 DEFAULT_HVAC_POWER_ON = POWER_ON_NEVER
 DEFAULT_TEMP_POWER_ON = POWER_ON_NEVER
 DEFAULT_FAN_POWER_ON = POWER_ON_NEVER
+DEFAULT_COMMAND_TYPE = COMMAND_TYPE_MULTIPLE
 DEFAULT_DRY_MIN_TEMP = False
 DEFAULT_DRY_MIN_FAN = False
 DEFAULT_ENABLE_PULSAR = False
+DEFAULT_OFFLINE_THRESHOLD_HOURS = 12
 
 # Climate default fallbacks
 DEFAULT_POWER = False
 DEFAULT_HVAC_MODE = HVACMode.OFF
-DEFAULT_TEMPERATURE = 25.0
+DEFAULT_TEMPERATURE = 25
 DEFAULT_FAN_MODE = FAN_AUTO
 
 DEFAULT_GLOBAL_PRESETS = {
     PRESET_HOME: {
-        HVACMode.COOL: {"temp": 26.0, "fan": FAN_AUTO},
-        HVACMode.HEAT: {"temp": 21.0, "fan": FAN_AUTO}
+        HVACMode.COOL: {"temp": 26, "fan": FAN_AUTO},
+        HVACMode.HEAT: {"temp": 21, "fan": FAN_AUTO}
     },
     PRESET_SLEEP: {
-        HVACMode.COOL: {"temp": 27.0, "fan": FAN_LOW},
-        HVACMode.HEAT: {"temp": 20.0, "fan": FAN_LOW}
+        HVACMode.COOL: {"temp": 27, "fan": FAN_LOW},
+        HVACMode.HEAT: {"temp": 20, "fan": FAN_LOW}
     },
     PRESET_ECO: {
-        HVACMode.COOL: {"temp": 27.0, "fan": FAN_MEDIUM},
-        HVACMode.HEAT: {"temp": 20.0, "fan": FAN_MEDIUM}
+        HVACMode.COOL: {"temp": 27, "fan": FAN_MEDIUM},
+        HVACMode.HEAT: {"temp": 20, "fan": FAN_MEDIUM}
     },
     PRESET_COMFORT: {
-        HVACMode.COOL: {"temp": 25.0, "fan": FAN_MEDIUM},
-        HVACMode.HEAT: {"temp": 22.0, "fan": FAN_MEDIUM}
+        HVACMode.COOL: {"temp": 25, "fan": FAN_MEDIUM},
+        HVACMode.HEAT: {"temp": 22, "fan": FAN_MEDIUM}
     },
     PRESET_AWAY: {
-        HVACMode.COOL: {"temp": 28.0, "fan": FAN_LOW},
-        HVACMode.HEAT: {"temp": 19.0, "fan": FAN_LOW}
+        HVACMode.COOL: {"temp": 28, "fan": FAN_LOW},
+        HVACMode.HEAT: {"temp": 19, "fan": FAN_LOW}
     }
 }
 
@@ -134,6 +160,11 @@ SUPPORTED_POWER_ON_MODES = [
     POWER_ON_NEVER,
     POWER_ON_ALWAYS,
     POWER_ON_ONLY_OFF,
+]
+
+SUPPORTED_COMMAND_TYPES = [
+    COMMAND_TYPE_SINGLE,
+    COMMAND_TYPE_MULTIPLE,
 ]
 
 SUPPORTED_HVAC_MODES = [
@@ -175,6 +206,7 @@ SUPPORTED_TEMP_HVAC_MODES = [
 SUPPORTED_OPTIONAL_ENTITIES = [
     ENTITY_HVAC_MODE,
     ENTITY_FAN_MODE,
+    ENTITY_PRESET_MODE,
     ENTITY_TEMPERATURE_SETPOINT,
     ENTITY_CURRENT_TEMPERATURE,
     ENTITY_CURRENT_HUMIDITY,
@@ -191,6 +223,7 @@ TRANSLATION_KEY_COUNTRIES = "countries"
 TRANSLATION_KEY_HVAC_PRESETS = "hvac_presets"
 TRANSLATION_KEY_OPTIONAL_ENTITIES = "optional_entities"
 TRANSLATION_KEY_POWER_ON_MODES = "power_on_modes"
+TRANSLATION_KEY_COMMAND_TYPES = "command_types"
 
 
 # Tuya API Mappings

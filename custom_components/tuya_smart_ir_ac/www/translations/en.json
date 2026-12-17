@@ -1,0 +1,36 @@
+{
+  "global_presets": {
+    "title": "Global Preset Management",
+    "description": "Edit every preset for cooling and heating. Changes apply to climates connected to the selected hub.",
+    "loading": "Loading…",
+    "hub": "Hub",
+    "preset": "Preset",
+    "cool": "Cooling",
+    "heat": "Heating",
+    "temperature": "Temperature",
+    "fan": "Fan",
+    "save": "Save",
+    "saving": "Saving…",
+    "reset": "Restore defaults",
+    "resetNotice": "Default values loaded for this hub. Save to apply them.",
+    "back": "Back",
+    "saved": "Global presets saved.",
+    "loadError": "Unable to load global presets.",
+    "entryNotFound": "The selected hub was not found. Reopen the preset editor from that hub's Configure menu.",
+    "noHubs": "No Tuya Smart IR AC hubs are configured.",
+    "invalid": "Check that each temperature is between 16 and 30.",
+    "presets": {
+      "home": "Home",
+      "sleep": "Sleep",
+      "eco": "Eco",
+      "comfort": "Comfort",
+      "away": "Away"
+    },
+    "fans": {
+      "auto": "Auto",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    }
+  }
+}

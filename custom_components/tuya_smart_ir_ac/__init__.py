@@ -1,9 +1,14 @@
 import logging
+from pathlib import Path
+
 import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
+from homeassistant.components import frontend
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import HomeAssistant
 from homeassistant.components import persistent_notification
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import (
     DOMAIN,
@@ -12,20 +17,25 @@ from .const import (
     CONF_ACCESS_SECRET,
     CONF_ENABLE_PULSAR,
     CONF_TUYA_COUNTRY,
-    CONF_GLOBAL_PRESETS,
     UPDATE_INTERVAL,
+    GLOBAL_PRESETS_PANEL_URL,
+    SUPPORTED_WEB_LOCALES,
     TUYA_API_ENDPOINTS,
     DEFAULT_ENABLE_PULSAR,
-    DEFAULT_GLOBAL_PRESETS,
     DEVICE_TYPE_CLIMATES,
     DEVICE_TYPE_SENSORS,
-    DEVICE_TYPE_GENERICS
+    DEVICE_TYPE_GENERICS,
 )
-from .helpers import merge_presets_with_defaults
 from .coordinator import TuyaClimateCoordinator, TuyaSensorCoordinator
 from .manager import TuyaIRManager
 from .models import HubConfigEntry, RuntimeData
 from .connector import TuyaConnector
+from .presets import (
+    GlobalPresetManager,
+    HvacModePresetManager,
+    LastPresetHvacModeManager,
+)
+from .presets_editor import async_register_websocket_handlers
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -41,6 +51,8 @@ CONFIG_SCHEMA = vol.Schema({
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the Tuya Smart IR Hub component from YAML configuration."""
+    await _async_setup_web_panel(hass)
+
     if DOMAIN not in config:
         return True
 
@@ -67,6 +79,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
     if not all(key in entry.options for key in [DEVICE_TYPE_CLIMATES, DEVICE_TYPE_GENERICS, DEVICE_TYPE_SENSORS]):
         await _async_migrate_old_entries(hass, entry)
 
+    await _async_migrate_temperature_step_options(hass, entry)
+
     connector = TuyaConnector(hass, entry)
     await connector.async_setup_connections()
 
@@ -77,17 +91,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool:
         await climate_coordinator.async_config_entry_first_refresh()
         await sensor_coordinator.async_config_entry_first_refresh()
 
-        runtime_presets = merge_presets_with_defaults(
-            saved_presets=entry.options.get(CONF_GLOBAL_PRESETS, {}),
-            defaults=DEFAULT_GLOBAL_PRESETS
-        )
+        climate_coordinator.sync_devices()
+        sensor_coordinator.sync_devices()
+
+        global_preset_manager = GlobalPresetManager(entry)
+        hvac_mode_preset_manager = HvacModePresetManager()
+        last_preset_hvac_mode_manager = LastPresetHvacModeManager()
 
         entry.runtime_data = RuntimeData(
             connector=connector,
             climate_coordinator=climate_coordinator,
             sensor_coordinator=sensor_coordinator,
             ir_manager=TuyaIRManager(hass, entry, connector),
-            global_presets=runtime_presets
+            global_preset_manager=global_preset_manager,
+            hvac_mode_preset_manager=hvac_mode_preset_manager,
+            last_preset_hvac_mode_manager=last_preset_hvac_mode_manager,
         )
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -135,17 +153,20 @@ async def async_update_entry(hass: HomeAssistant, entry: HubConfigEntry) -> None
 
     await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
-    runtime_presets = merge_presets_with_defaults(
-        saved_presets=entry.options.get(CONF_GLOBAL_PRESETS, {}),
-        defaults=DEFAULT_GLOBAL_PRESETS
-    )
+    current_data.climate_coordinator.sync_devices()
+    current_data.sensor_coordinator.sync_devices()
+
+    global_preset_manager = GlobalPresetManager(entry)
+    hvac_mode_preset_manager = HvacModePresetManager()
 
     entry.runtime_data = RuntimeData(
         connector=connector,
         climate_coordinator=current_data.climate_coordinator,
         sensor_coordinator=current_data.sensor_coordinator,
         ir_manager=current_data.ir_manager,
-        global_presets=runtime_presets
+        global_preset_manager=global_preset_manager,
+        hvac_mode_preset_manager=hvac_mode_preset_manager,
+        last_preset_hvac_mode_manager=current_data.last_preset_hvac_mode_manager,
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -158,6 +179,38 @@ async def async_unload_entry(hass: HomeAssistant, entry: HubConfigEntry) -> bool
         await entry.runtime_data.connector.async_close_connections()
 
     return unload_ok
+
+
+async def _async_migrate_temperature_step_options(
+    hass: HomeAssistant, entry: HubConfigEntry
+) -> None:
+    """Remove obsolete per-climate temperature step values from saved options."""
+    climates = entry.options.get(DEVICE_TYPE_CLIMATES, [])
+    migrated_climates = []
+    removed_step = False
+
+    for climate in climates:
+        migrated_climate = dict(climate)
+        if "temp_step" in migrated_climate:
+            migrated_climate.pop("temp_step")
+            removed_step = True
+        migrated_climates.append(migrated_climate)
+
+    if not removed_step:
+        return
+
+    hass.config_entries.async_update_entry(
+        entry,
+        options={
+            **entry.options,
+            DEVICE_TYPE_CLIMATES: migrated_climates,
+        },
+    )
+    _LOGGER.info(
+        "[%s] Removed obsolete temperature step settings from climate options",
+        entry.title,
+    )
+
 
 async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEntry) -> None:
     """Migrate legacy independent device config entries into centralized Hub options dictionary."""
@@ -193,7 +246,6 @@ async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEn
                 "humidity_sensor": old_entry.data.get("humidity_sensor"),
                 "min_temp": old_entry.data.get("min_temp"),
                 "max_temp": old_entry.data.get("max_temp"),
-                "temp_step": old_entry.data.get("temp_step"),
                 "hvac_modes": old_entry.data.get("hvac_modes"),
                 "fan_modes": old_entry.data.get("fan_modes"),
                 "temp_hvac_mode": old_entry.data.get("temp_hvac_mode"),
@@ -266,3 +318,50 @@ async def _async_migrate_old_entries(hass: HomeAssistant, hub_entry: HubConfigEn
             ),
             notification_id="tuya_smart_ir_migration_warning",
         )
+
+
+async def _async_setup_web_panel(hass: HomeAssistant) -> None:
+    """Register the global presets web panel and its supporting resources."""
+    panel_language = hass.config.language.split("-", maxsplit=1)[0].lower()
+    translations = await async_get_translations(
+        hass, panel_language, "config_panel", {DOMAIN}
+    )
+    panel_title = translations[
+        f"component.{DOMAIN}.config_panel.global_presets.title"
+    ]
+
+    async_register_websocket_handlers(hass)
+    web_root = Path(__file__).parent / "www"
+    static_paths = [
+        StaticPathConfig(
+            url_path=f"/{DOMAIN}/panel.js",
+            path=str(web_root / "panel.js"),
+            cache_headers=False,
+        )
+    ]
+    for locale in SUPPORTED_WEB_LOCALES:
+        static_paths.append(
+            StaticPathConfig(
+                url_path=f"/{DOMAIN}/translations/{locale}.json",
+                path=str(web_root / "translations" / f"{locale}.json"),
+                cache_headers=False,
+            )
+        )
+    await hass.http.async_register_static_paths(static_paths)
+    frontend.async_register_built_in_panel(
+        hass,
+        component_name="custom",
+        sidebar_title=panel_title,
+        sidebar_icon="mdi:home-thermometer",
+        sidebar_default_visible=False,
+        frontend_url_path=GLOBAL_PRESETS_PANEL_URL,
+        config={
+            "_panel_custom": {
+                "name": GLOBAL_PRESETS_PANEL_URL,
+                "module_url": f"/{DOMAIN}/panel.js",
+                "embed_iframe": False,
+                "trust_external": False,
+            }
+        },
+        require_admin=True,
+    )

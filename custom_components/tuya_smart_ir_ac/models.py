@@ -1,21 +1,50 @@
 from __future__ import annotations
 
-from dataclasses import (
-    dataclass,
-    field,
-    replace,
-)
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timezone
 from functools import cache
 from typing import Any, ClassVar, TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.components.climate.const import HVACMode
+from homeassistant.const import CONF_NAME, UnitOfTemperature
 
 from .const import (
+    CONF_COMPATIBILITY_OPTIONS,
+    CONF_COMMAND_TYPE,
+    CONF_CUSTOM_POWER_ON,
+    CONF_DEVICE_ID,
+    CONF_DRY_MIN_FAN,
+    CONF_DRY_MIN_TEMP,
+    CONF_FAN_MODES,
+    CONF_FAN_POWER_ON,
+    CONF_HUMIDITY_SENSOR,
+    CONF_HVAC_MODES,
+    CONF_HVAC_PRESETS,
+    CONF_HVAC_POWER_ON,
+    CONF_INFRARED_ID,
+    CONF_PRESET_MODES,
+    CONF_TEMP_MAX,
+    CONF_TEMP_MIN,
+    CONF_TEMP_POWER_ON,
+    CONF_TEMP_UNIT,
+    CONF_TEMPERATURE_SENSOR,
+    DEFAULT_DRY_MIN_FAN,
+    DEFAULT_DRY_MIN_TEMP,
+    DEFAULT_COMMAND_TYPE,
+    DEFAULT_FAN_POWER_ON,
+    DEFAULT_HVAC_POWER_ON,
+    DEFAULT_MAX_TEMP,
+    DEFAULT_MIN_TEMP,
+    DEFAULT_TEMP_POWER_ON,
     DEFAULT_POWER,
     DEFAULT_HVAC_MODE,
     DEFAULT_TEMPERATURE,
     DEFAULT_FAN_MODE,
+    PRESET_FAN_HVAC_MODE,
+    PRESET_TEMP_HVAC_MODE,
+    SUPPORTED_FAN_MODES,
+    SUPPORTED_HVAC_MODES,
     TEMP_UNIT_CONVERT_DPS,
     TEMP_CURRENT_DPS,
     HUMIDITY_VALUE_DPS,
@@ -26,29 +55,62 @@ from .helpers import (
     hass_fan_mode,
     hass_hvac_mode,
     hass_temp_unit,
-    hass_temperature,
+    hass_climate_temperature,
+    hass_sensor_temperature,
     get_val,
     normalize_tuya_payload,
+    extract_max_timestamp,
 )
 
 if TYPE_CHECKING:
     from .coordinator import TuyaClimateCoordinator, TuyaSensorCoordinator
     from .manager import TuyaIRManager
     from .connector import TuyaConnector
+    from .presets import (
+        GlobalPresetManager,
+        HvacModePresetManager,
+        LastPresetHvacModeManager,
+    )
 
-# Custom type alias linking Home Assistant ConfigEntry to our RuntimeData container
 type HubConfigEntry = ConfigEntry[RuntimeData]
+type GlobalPresets = dict[str, dict[HVACMode, GlobalClimatePresetData]]
 
 
 @dataclass(frozen=True)
 class RuntimeData:
     """Isolated, thread-safe runtime data context unique to each individual Hub ConfigEntry."""
     connector: TuyaConnector
-    climate_coordinator: TuyaClimateCoordinator | None = None
-    sensor_coordinator: TuyaSensorCoordinator | None = None
-    ir_manager: TuyaIRManager | None = None
-    global_presets: dict[str, dict[str, Any]] = field(default_factory=dict)
-    hvac_presets: dict[str, Any] = field(default_factory=dict)
+    climate_coordinator: TuyaClimateCoordinator
+    sensor_coordinator: TuyaSensorCoordinator
+    ir_manager: TuyaIRManager
+    global_preset_manager: GlobalPresetManager
+    hvac_mode_preset_manager: HvacModePresetManager
+    last_preset_hvac_mode_manager: LastPresetHvacModeManager
+
+
+@dataclass(frozen=True)
+class GlobalClimatePresetData:
+    """Typed settings for one HVAC mode within a global preset."""
+
+    temperature: int
+    fan_mode: str
+
+
+@dataclass(frozen=True)
+class GlobalPresetSelectionData:
+    """Resolved global preset settings for the applicable HVAC mode."""
+
+    hvac_mode: HVACMode
+    temperature: int
+    fan_mode: str
+
+
+@dataclass
+class HvacModePresetData:
+    """Default temperature and fan settings for HVAC mode changes."""
+
+    temperatures: dict[HVACMode, int] = field(default_factory=dict)
+    fan_mode: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,21 +129,25 @@ class TuyaAPIResult:
         return ""
 
 
-
 @dataclass(frozen=True)
 class TuyaClimateData:
     """Domain model representing the operational state of an Infrared Air Conditioner."""
     power: bool = DEFAULT_POWER
     hvac_mode: HVACMode = DEFAULT_HVAC_MODE
-    temperature: float = DEFAULT_TEMPERATURE
+    temperature: int = DEFAULT_TEMPERATURE
     fan_mode: str = DEFAULT_FAN_MODE
+
+    @property
+    def current_hvac_mode(self) -> HVACMode:
+        """Return the active mode, or OFF when the device is powered down."""
+        return self.hvac_mode if self.power else HVACMode.OFF
 
     @classmethod
     def from_raw_data(cls, data: dict[str, Any]) -> TuyaClimateData:
         """Parse raw single device operational state from Tuya Cloud into domain model."""
         raw_power = data.get("power")
         raw_hvac_mode = hass_hvac_mode(data.get("mode"))
-        raw_temperature = hass_temperature(data.get("temp"))
+        raw_temperature = hass_climate_temperature(data.get("temp"))
         raw_fan_mode = hass_fan_mode(data.get("wind"))
 
         return cls(
@@ -100,7 +166,7 @@ class TuyaClimateData:
             if dev_id:
                 raw_power = data.get("powerOpen")
                 raw_hvac_mode = hass_hvac_mode(data.get("mode"))
-                raw_temperature = hass_temperature(data.get("temp"))
+                raw_temperature = hass_climate_temperature(data.get("temp"))
                 raw_fan_mode = hass_fan_mode(data.get("fan"))
 
                 devices[dev_id] = cls(
@@ -118,7 +184,7 @@ class TuyaClimateData:
 
         raw_power = updates.get("power")
         raw_hvac_mode = hass_hvac_mode(updates.get("mode"))
-        raw_temperature = hass_temperature(updates.get("temp"))
+        raw_temperature = hass_climate_temperature(updates.get("temp"))
         raw_fan_mode = hass_fan_mode(updates.get("wind"))
 
         return replace(
@@ -135,7 +201,7 @@ class TuyaClimateData:
         current_instance: TuyaClimateData,
         power: bool | None = None,
         hvac_mode: HVACMode | None = None,
-        temperature: float | None = None,
+        temperature: int | None = None,
         fan_mode: str | None = None,
     ) -> TuyaClimateData:
         """Return a new immutable instance with optimistic updates applied."""
@@ -188,6 +254,7 @@ class TuyaSensorData:
     temp_current: float | None = None
     humidity_value: int | None = None
     battery_state: int | None = None
+    last_updated: datetime | None = None
 
     _DPS_MAPPINGS: ClassVar[dict[str, tuple[str, ...]]] = {
         "temp_unit_convert": TEMP_UNIT_CONVERT_DPS,
@@ -198,11 +265,12 @@ class TuyaSensorData:
 
     @classmethod
     def from_raw_data(cls, data: dict[str, Any]) -> TuyaSensorData:
-        """Extract and sanitize variable length property payload arrays into a fixed type schema."""
-        prop_map = normalize_tuya_payload(data.get("properties", []), mapping=cls.get_flat_map())
+        """Extract variable length property arrays and track the latest native DP timestamp."""
+        properties = data.get("properties", [])
+        prop_map = normalize_tuya_payload(properties, mapping=cls.get_flat_map())
 
         raw_temp_unit_convert = hass_temp_unit(prop_map.get("temp_unit_convert"))
-        raw_temp_current = hass_temperature(prop_map.get("temp_current"), convert=True)
+        raw_temp_current = hass_sensor_temperature(prop_map.get("temp_current"))
         raw_humidity_value = prop_map.get("humidity_value")
         raw_battery_state = hass_battery_state(prop_map.get("battery_state"))
 
@@ -211,14 +279,15 @@ class TuyaSensorData:
             temp_current=raw_temp_current,
             humidity_value=raw_humidity_value,
             battery_state=raw_battery_state,
+            last_updated=extract_max_timestamp(properties),
         )
 
     @classmethod
     def from_pulsar_data(cls, current_instance: TuyaSensorData, status_list: list) -> TuyaSensorData:
-        """Update existing sensor state from raw Pulsar status updates."""
+        """Update existing sensor state from raw Pulsar status updates (real-time = now)."""
         updates = normalize_tuya_payload(status_list, mapping=cls.get_flat_map())
 
-        raw_temp_current = hass_temperature(updates.get("temp_current"), convert=True)
+        raw_temp_current = hass_sensor_temperature(updates.get("temp_current"))
         raw_humidity_value = updates.get("humidity_value")
         raw_battery_state = hass_battery_state(updates.get("battery_state"))
 
@@ -227,7 +296,8 @@ class TuyaSensorData:
             temp_unit_convert=current_instance.temp_unit_convert,
             temp_current=get_val(raw_temp_current, current_instance.temp_current),
             humidity_value=get_val(raw_humidity_value, current_instance.humidity_value),
-            battery_state=get_val(raw_battery_state, current_instance.battery_state)
+            battery_state=get_val(raw_battery_state, current_instance.battery_state),
+            last_updated=datetime.now(timezone.utc),
         )
 
     @classmethod
@@ -251,16 +321,6 @@ class TuyaSensorData:
         }
 
     @classmethod
-    def normalize_dps_codes(cls, codes: list[str]) -> set[str]:
-        """Normalize raw or logical DPS names to monitored logical names."""
-        flat_map = cls.get_flat_map()
-        normalized_codes = {
-            flat_map.get(code, code)
-            for code in codes
-        }
-        return normalized_codes.intersection(cls.get_dps_codes())
-
-    @classmethod
     def get_available_dps(cls, data: TuyaSensorData) -> set[str]:
         """Return monitored DPS names with values available on a sensor."""
         return {
@@ -269,11 +329,82 @@ class TuyaSensorData:
             if getattr(data, code) is not None
         }
 
+
+@dataclass(frozen=True)
+class TuyaClimateConfig:
+    """Parsed climate device configuration shared by its entities and command handler."""
+
+    infrared_id: str
+    climate_id: str
+    name: str | None
+    temperature_sensor: str | None
+    humidity_sensor: str | None
+    min_temperature: int
+    max_temperature: int
+    hvac_modes: list[HVACMode]
+    fan_modes: list[str]
+    preset_modes: list[str]
+    temperature_hvac_preset_enabled: bool
+    fan_hvac_preset_enabled: bool
+    command_type: str
+    hvac_power_on: str
+    temperature_power_on: str
+    fan_power_on: str
+    dry_min_temperature: bool
+    dry_min_fan: bool
+    custom_power_on: str | None
+
     @classmethod
-    def get_dps_from_payload(cls, payload: list[dict[str, Any]]) -> set[str]:
-        """Return monitored logical DPS names found in a raw payload."""
-        normalized_payload = normalize_tuya_payload(
-            payload,
-            mapping=cls.get_flat_map(),
+    def from_config_data(cls, config_data: dict[str, Any]) -> TuyaClimateConfig:
+        """Parse the climate configuration entry and apply integration defaults."""
+        compatibility = config_data.get(CONF_COMPATIBILITY_OPTIONS, {})
+        hvac_presets = config_data.get(CONF_HVAC_PRESETS, [])
+        return cls(
+            infrared_id=config_data.get(CONF_INFRARED_ID),
+            climate_id=config_data.get(CONF_DEVICE_ID),
+            name=config_data.get(CONF_NAME),
+            temperature_sensor=config_data.get(CONF_TEMPERATURE_SENSOR),
+            humidity_sensor=config_data.get(CONF_HUMIDITY_SENSOR),
+            min_temperature=int(config_data.get(CONF_TEMP_MIN, DEFAULT_MIN_TEMP)),
+            max_temperature=int(config_data.get(CONF_TEMP_MAX, DEFAULT_MAX_TEMP)),
+            hvac_modes=config_data.get(CONF_HVAC_MODES, SUPPORTED_HVAC_MODES),
+            fan_modes=config_data.get(CONF_FAN_MODES, SUPPORTED_FAN_MODES),
+            preset_modes=config_data.get(CONF_PRESET_MODES, []),
+            temperature_hvac_preset_enabled=PRESET_TEMP_HVAC_MODE in hvac_presets,
+            fan_hvac_preset_enabled=PRESET_FAN_HVAC_MODE in hvac_presets,
+            command_type=compatibility.get(CONF_COMMAND_TYPE, DEFAULT_COMMAND_TYPE),
+            hvac_power_on=compatibility.get(CONF_HVAC_POWER_ON, DEFAULT_HVAC_POWER_ON),
+            temperature_power_on=compatibility.get(
+                CONF_TEMP_POWER_ON, DEFAULT_TEMP_POWER_ON
+            ),
+            fan_power_on=compatibility.get(CONF_FAN_POWER_ON, DEFAULT_FAN_POWER_ON),
+            dry_min_temperature=compatibility.get(
+                CONF_DRY_MIN_TEMP, DEFAULT_DRY_MIN_TEMP
+            ),
+            dry_min_fan=compatibility.get(CONF_DRY_MIN_FAN, DEFAULT_DRY_MIN_FAN),
+            custom_power_on=compatibility.get(CONF_CUSTOM_POWER_ON),
         )
-        return set(normalized_payload).intersection(cls.get_dps_codes())
+
+
+@dataclass(frozen=True)
+class TuyaSensorConfig:
+    """Parsed standalone sensor configuration shared by its entities."""
+
+    device_id: str
+    name: str | None
+    temperature_unit: str
+    entity_type: str
+
+    @classmethod
+    def from_config_data(
+        cls, config_data: dict[str, Any], entity_type: str
+    ) -> TuyaSensorConfig:
+        """Parse standalone sensor configuration and apply its defaults."""
+        return cls(
+            device_id=config_data.get(CONF_DEVICE_ID),
+            name=config_data.get(CONF_NAME),
+            temperature_unit=config_data.get(
+                CONF_TEMP_UNIT, UnitOfTemperature.CELSIUS
+            ),
+            entity_type=entity_type,
+        )
